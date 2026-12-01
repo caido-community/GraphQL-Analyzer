@@ -1,5 +1,5 @@
 import type { SDK } from "caido:plugin";
-import { RequestSpec } from "caido:utils";
+import { type RequestSendPayload, RequestSpec } from "caido:utils";
 import type { IntrospectionSchema, Result } from "shared";
 import { INTROSPECTION_QUERY } from "shared";
 
@@ -184,9 +184,7 @@ export class GraphQLClient {
     }
   }
 
-  private processIntrospectionResponse(
-    result: Awaited<ReturnType<typeof this.sdk.requests.send>>,
-  ): Result<{
+  private processIntrospectionResponse(result: RequestSendPayload): Result<{
     supportsIntrospection: boolean;
     introspection?: IntrospectionSchema;
   }> {

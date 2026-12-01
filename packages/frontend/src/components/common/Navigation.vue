@@ -6,7 +6,7 @@ import { ref } from "vue";
 import SettingsDialog from "./SettingsDialog.vue";
 
 type PageType = "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "Docs";
-defineProps<{
+const { currentPage } = defineProps<{
   currentPage: PageType;
 }>();
 defineEmits<{

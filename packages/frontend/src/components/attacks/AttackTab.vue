@@ -7,7 +7,7 @@ import { nextTick, ref } from "vue";
 
 const isEditable = defineModel<boolean>("isEditable", { default: false });
 
-const props = defineProps<{
+const { isSelected, attackSession } = defineProps<{
   isSelected: boolean;
   attackSession: AttackSession;
 }>();
@@ -63,7 +63,7 @@ const onRightClick = (event: MouseEvent) => {
 };
 
 whenever(isEditable, async () => {
-  newValue.value = props.attackSession.title;
+  newValue.value = attackSession.title;
   await nextTick();
 
   const input = inputRef.value;
@@ -74,7 +74,7 @@ whenever(isEditable, async () => {
 });
 
 const onSubmit = useDebounceFn(() => {
-  if (newValue.value !== props.attackSession.title) {
+  if (newValue.value !== attackSession.title) {
     emit("rename", newValue.value);
   }
 
@@ -95,8 +95,8 @@ const onSelect = (event: MouseEvent) => {
   >
     <Button
       :class="[
-        isSelected ? '!border-secondary-400' : '!border-surface-700',
-        '!bg-surface-900 border-[1px] rounded-md !ring-0 flex-1',
+        isSelected ? '!border-line-selected' : '!border-line-subtle',
+        '!bg-surface-page border rounded !ring-0 flex-1',
       ]"
       severity="contrast"
       size="small"
@@ -106,7 +106,7 @@ const onSelect = (event: MouseEvent) => {
       <div class="flex items-center gap-2 min-w-0 w-full">
         <i
           :class="[
-            'text-xs flex-shrink-0',
+            'text-caption flex-shrink-0',
             getStatusIcon(attackSession.status),
           ]"
         ></i>
@@ -119,7 +119,7 @@ const onSelect = (event: MouseEvent) => {
               v-model="newValue"
               autocomplete="off"
               name="label"
-              class="absolute top-0 left-0 w-full h-full px-1 text-sm focus:outline outline-1 outline-secondary-400 rounded-sm bg-surface-900 overflow-hidden text-ellipsis"
+              class="absolute top-0 left-0 w-full h-full px-1 text-caption focus:outline outline-1 outline-line-focus rounded bg-surface-page overflow-hidden text-ellipsis"
               @focusout.prevent="onSubmit"
               @keydown.enter.prevent="onSubmit"
             />

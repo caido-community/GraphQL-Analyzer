@@ -11,7 +11,7 @@ defineEmits<{
 
 <template>
   <div
-    class="absolute top-4 right-4 flex flex-col gap-2 bg-surface-900 border border-surface-600 rounded-lg p-2 shadow-lg"
+    class="absolute top-4 right-4 flex flex-col gap-2 bg-surface-page border border-line-default rounded p-2"
   >
     <Button
       v-tooltip="'Zoom In'"
@@ -29,7 +29,7 @@ defineEmits<{
       class="w-10 h-10"
       @click="$emit('zoom-out')"
     />
-    <div class="border-t border-surface-600 my-1"></div>
+    <div class="border-t border-line-default my-1"></div>
     <Button
       v-tooltip="'Fit to View'"
       icon="fas fa-compress-arrows-alt"

@@ -1,7 +1,7 @@
 <script setup generic="T, U" lang="ts">
 import type { ResolvedRow } from "./types";
 
-defineProps<{
+const { row, isExpanded, isSelected } = defineProps<{
   row: ResolvedRow<T, U>;
   isExpanded: (id: U) => boolean;
   isSelected: (id: U) => boolean;
@@ -17,9 +17,9 @@ const emit = defineEmits<{
   <tr
     class="c-tree-row"
     :class="[
-      'flex absolute w-full leading-none items-stretch data-[is-odd=true]:bg-surface-900/50 data-[selected=true]:bg-surface-0/10 hover:bg-surface-800/50 cursor-pointer border-l-2 border-b-[1px] border-surface-900',
+      'flex absolute w-full leading-none items-stretch data-[is-odd=true]:bg-surface-page/50 data-[selected=true]:bg-surface-selected hover:bg-surface-hover cursor-pointer border-l-2 border-b border-surface-page',
       isSelected(row.resolvedItem.id)
-        ? 'border-l-primary-400'
+        ? 'border-l-line-selected'
         : 'border-l-transparent',
     ]"
     :data-id="row.resolvedItem.id"
@@ -42,12 +42,12 @@ const emit = defineEmits<{
 
         <button
           v-if="row.resolvedItem.hasChildren"
-          class="flex-shrink-0 h-6 w-8 flex items-center justify-center hover:bg-surface-700/50 rounded"
+          class="flex-shrink-0 h-6 w-8 flex items-center justify-center hover:bg-surface-hover rounded cursor-pointer"
           @click.stop="emit('toggleClick', row.resolvedItem.id)"
         >
           <i
             :class="[
-              'text-xs text-surface-400',
+              'text-caption text-fg-muted',
               isExpanded(row.resolvedItem.id)
                 ? 'fas fa-chevron-down'
                 : 'fas fa-chevron-right',
@@ -60,7 +60,7 @@ const emit = defineEmits<{
           v-if="row.resolvedItem.icon"
           class="flex-shrink-0 w-4 h-4 flex items-center justify-center mr-1"
         >
-          <i :class="['text-xs text-surface-400', row.resolvedItem.icon]" />
+          <i :class="['text-caption text-fg-muted', row.resolvedItem.icon]" />
         </div>
 
         <!-- Label Content -->

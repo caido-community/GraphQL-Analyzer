@@ -5,7 +5,7 @@ import InputText from "primevue/inputtext";
 
 import { CTree, type TreeItem } from "@/components/common/CTree";
 
-defineProps<{
+const { items } = defineProps<{
   items: TreeItem[];
 }>();
 const filter = defineModel<string>("filter");
@@ -24,18 +24,18 @@ const onItemClick = (_event: MouseEvent, item: TreeItem) => {
 
 <template>
   <div class="flex flex-col h-full w-full">
-    <div class="p-2 border-b border-surface-700 search-box">
+    <div class="p-2 border-b border-line-subtle search-box">
       <IconField>
         <InputIcon class="fas fa-search" />
         <InputText
           v-model="filter"
           placeholder="Filter..."
-          class="w-full h-8 text-sm"
+          class="w-full h-8 text-caption"
         />
       </IconField>
     </div>
 
-    <div class="flex-1 min-h-0 bg-surface-900/30">
+    <div class="flex-1 min-h-0 bg-surface-page/30">
       <!-- item-height=24 for compact sitemap look -->
       <CTree
         v-if="items.length > 0"
@@ -48,13 +48,13 @@ const onItemClick = (_event: MouseEvent, item: TreeItem) => {
       >
         <template #default="{ item }">
           <span
-            class="text-sm text-surface-300 group-hover:text-surface-0 transition-colors truncate"
+            class="text-caption text-fg-subtle group-hover:text-fg-strong transition-colors truncate"
           >
             {{ item.label }}
           </span>
         </template>
         <template #empty>
-          <div class="text-center p-4 text-surface-500 text-sm">
+          <div class="text-center p-4 text-fg-muted text-caption">
             No results found
           </div>
         </template>
@@ -62,22 +62,11 @@ const onItemClick = (_event: MouseEvent, item: TreeItem) => {
 
       <div
         v-else
-        class="h-full flex flex-col items-center justify-center text-surface-500 p-4"
+        class="h-full flex flex-col items-center justify-center text-fg-muted p-4"
       >
-        <i class="fas fa-exclamation-triangle text-3xl mb-3"></i>
-        <div class="text-sm">No introspection support or empty schema</div>
+        <i class="fas fa-exclamation-triangle icon-message mb-3"></i>
+        <div class="text-caption">No introspection support or empty schema</div>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.search-box :deep(.p-inputtext) {
-  background: var(--surface-800);
-  border-color: var(--surface-700);
-}
-
-.search-box :deep(.p-inputtext:focus) {
-  border-color: var(--surface-500);
-}
-</style>

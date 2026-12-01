@@ -7,7 +7,7 @@ import { useSDK } from "@/plugins/sdk";
 
 defineOptions({ name: "ImportSchemaDialog" });
 
-const props = defineProps<{
+const { visible, importFile } = defineProps<{
   visible: boolean;
   importFile: (file: File) => Promise<boolean>;
 }>();
@@ -29,7 +29,7 @@ const triggerFileInput = () => {
 };
 
 const isVisible = computed({
-  get: () => props.visible,
+  get: () => visible,
   set: (value) => emit("update:visible", value),
 });
 
@@ -92,7 +92,7 @@ const handleImport = async () => {
 
   isImporting.value = true;
   try {
-    if (await props.importFile(selectedFile.value)) isVisible.value = false;
+    if (await importFile(selectedFile.value)) isVisible.value = false;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     sdk.window.showToast(`Import failed: ${message}`, { variant: "error" });
@@ -113,51 +113,49 @@ const resetAndClose = () => {
   <Dialog
     v-model:visible="isVisible"
     modal
-    :style="{ width: '520px' }"
+    class="w-130"
     :closable="!isImporting"
     :pt="{
-      root: { class: 'p-0 rounded-lg overflow-hidden' },
+      root: { class: 'p-0 rounded overflow-hidden' },
       header: {
         class:
-          'p-4 border-b border-surface-700 bg-surface-800 flex items-center justify-between',
+          'p-4 border-b border-line-subtle bg-surface-raised flex items-center justify-between',
       },
-      content: { class: 'p-4 bg-surface-900' },
+      content: { class: 'p-4 bg-surface-page' },
       footer: {
         class:
-          'p-4 border-t border-surface-700 flex justify-end gap-2 bg-surface-800',
+          'p-4 border-t border-line-subtle flex justify-end gap-2 bg-surface-raised',
       },
       closeButton: {
         class:
-          'text-surface-300 hover:text-surface-100 w-8 h-8 flex items-center justify-center',
+          'text-fg-subtle hover:text-fg-strong w-8 h-8 flex items-center justify-center',
       },
-      closeButtonIcon: { class: 'text-surface-300 text-lg' },
+      closeButtonIcon: { class: 'text-fg-subtle text-heading' },
     }"
     @hide="resetAndClose"
   >
     <template #header>
       <div class="flex items-center gap-2">
-        <i class="fas fa-file-import text-primary-400"></i>
-        <span class="text-lg font-semibold text-surface-100"
-          >Import Schema</span
-        >
+        <i class="fas fa-file-import text-fg-link"></i>
+        <span class="text-heading font-bold text-fg-strong">Import Schema</span>
       </div>
     </template>
 
     <div class="space-y-4">
-      <p class="text-sm text-surface-300">
+      <p class="text-caption text-fg-subtle">
         Import a GraphQL introspection JSON file to explore the schema in
         Explorer and Voyager.
       </p>
 
       <div
         :class="{
-          'border-2 border-dashed rounded-lg p-6 text-center transition-all duration-200': true,
+          'border-2 border-dashed rounded p-6 text-center transition-all duration-200': true,
           'cursor-pointer': !isImporting,
           'cursor-not-allowed opacity-60': isImporting,
-          'border-primary-400 bg-primary-900/20': isDraggingOver,
-          'border-green-500 bg-green-900/10':
+          'border-line-primary bg-surface-primary': isDraggingOver,
+          'border-line-success bg-surface-success':
             !isDraggingOver && selectedFile !== undefined,
-          'border-surface-600 hover:border-surface-400 bg-surface-800':
+          'border-line-default hover:border-line-strong bg-surface-raised':
             !isDraggingOver && selectedFile === undefined,
         }"
         :aria-disabled="isImporting"
@@ -176,23 +174,25 @@ const resetAndClose = () => {
         />
 
         <div v-if="selectedFile === undefined">
-          <i class="fas fa-cloud-upload-alt text-3xl text-surface-400 mb-3"></i>
-          <div class="text-sm font-medium text-surface-200 mb-1">
+          <i
+            class="fas fa-cloud-upload-alt icon-message text-fg-muted mb-3"
+          ></i>
+          <div class="text-caption font-medium text-fg-default mb-1">
             Drop a JSON file here or click to browse
           </div>
-          <div class="text-xs text-surface-500">
+          <div class="text-caption text-fg-muted">
             Supports introspection query results (.json)
           </div>
         </div>
 
         <div v-else>
           <div class="flex items-center justify-center gap-3">
-            <i class="fas fa-file-code text-2xl text-green-400"></i>
+            <i class="fas fa-file-code text-title text-fg-success"></i>
             <div class="text-left">
-              <div class="text-sm font-medium text-surface-100">
+              <div class="text-caption font-medium text-fg-strong">
                 {{ selectedFile.name }}
               </div>
-              <div class="text-xs text-surface-400">
+              <div class="text-caption text-fg-muted">
                 {{ formatFileSize(selectedFile.size) }}
               </div>
             </div>
@@ -210,9 +210,9 @@ const resetAndClose = () => {
       </div>
 
       <div
-        class="text-xs text-surface-500 border border-surface-700 rounded p-3 bg-surface-800"
+        class="text-caption text-fg-muted border border-line-subtle rounded p-3 bg-surface-raised"
       >
-        <div class="flex items-center gap-2 mb-2 text-surface-300 font-medium">
+        <div class="flex items-center gap-2 mb-2 text-fg-subtle font-medium">
           <i class="fas fa-info-circle"></i>
           <span>Supported format</span>
         </div>
@@ -228,7 +228,7 @@ const resetAndClose = () => {
     <template #footer>
       <Button
         label="Cancel"
-        severity="secondary"
+        severity="contrast"
         outlined
         size="small"
         :disabled="isImporting"

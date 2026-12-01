@@ -4,7 +4,7 @@ import Card from "primevue/card";
 
 import type { ExplorerSession } from "./types";
 
-defineProps<{
+const { sessions, selectedSessionId } = defineProps<{
   sessions: ExplorerSession[];
   selectedSessionId: string | undefined;
 }>();
@@ -31,9 +31,9 @@ defineEmits<{
             :key="session.id"
             :class="[
               selectedSessionId === session.id
-                ? '!border-secondary-400'
-                : '!border-surface-700',
-              '!bg-surface-900 border-[1px] rounded-md !ring-0',
+                ? '!border-line-selected'
+                : '!border-line-subtle',
+              '!bg-surface-page border rounded !ring-0',
             ]"
             severity="contrast"
             size="small"
@@ -45,12 +45,12 @@ defineEmits<{
                 :class="[
                   'w-1.5 h-1.5 rounded-full',
                   session.status === 'success'
-                    ? 'bg-success-500'
+                    ? 'bg-fill-success'
                     : session.status === 'error'
-                      ? 'bg-red-500'
+                      ? 'bg-fill-danger'
                       : session.status === 'warning'
-                        ? 'bg-yellow-500'
-                        : 'bg-surface-400',
+                        ? 'bg-fill-secondary'
+                        : 'bg-fill-neutral',
                 ]"
               ></div>
               <span class="px-1 whitespace-nowrap">{{ session.title }}</span>

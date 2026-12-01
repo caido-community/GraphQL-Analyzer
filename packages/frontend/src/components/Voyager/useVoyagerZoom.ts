@@ -109,7 +109,7 @@ export function useVoyagerZoom(
       .transition()
       .duration(300)
       .attr("stroke-width", 4)
-      .attr("stroke", "hsl(var(--c-primary-400))")
+      .attr("stroke", "var(--color-line-primary)")
       .transition()
       .delay(1000)
       .duration(300)

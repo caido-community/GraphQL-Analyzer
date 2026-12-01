@@ -6,7 +6,14 @@ import { computed } from "vue";
 
 import type { ExplorerSession } from "@/components/Explorer/useSessions";
 
-const props = defineProps<{
+const {
+  useCustomUrl,
+  useSelectedRequest,
+  selectedSessionId,
+  sessions,
+  customUrl,
+  selectedRequest,
+} = defineProps<{
   useCustomUrl: boolean;
   useSelectedRequest: boolean;
   selectedSessionId: string | undefined;
@@ -33,10 +40,10 @@ const emit = defineEmits<{
 }>();
 
 const selectedSession = computed(() => {
-  if (props.selectedSessionId === undefined) {
+  if (selectedSessionId === undefined) {
     return undefined;
   }
-  return props.sessions.find((s) => s.id === props.selectedSessionId);
+  return sessions.find((s) => s.id === selectedSessionId);
 });
 
 const formatDate = (date: Date) => {
@@ -83,7 +90,7 @@ const handleSelectedRequestSelect = (value: boolean) => {
     <template #content>
       <div class="p-4">
         <div class="mb-4">
-          <h4 class="text-base font-semibold">Target Selection</h4>
+          <h4 class="text-body font-bold">Target Selection</h4>
         </div>
 
         <div class="flex flex-wrap gap-6 mb-4">
@@ -96,7 +103,7 @@ const handleSelectedRequestSelect = (value: boolean) => {
             />
             <label
               for="target-session"
-              class="text-sm font-medium cursor-pointer"
+              class="text-caption font-medium cursor-pointer"
               >Use Session</label
             >
           </div>
@@ -110,7 +117,7 @@ const handleSelectedRequestSelect = (value: boolean) => {
             />
             <label
               for="target-custom"
-              class="text-sm font-medium cursor-pointer"
+              class="text-caption font-medium cursor-pointer"
               >Use Custom URL</label
             >
           </div>
@@ -125,19 +132,19 @@ const handleSelectedRequestSelect = (value: boolean) => {
             />
             <label
               for="target-request"
-              class="text-sm font-medium cursor-pointer"
-              :class="{ 'text-surface-500': !selectedRequest }"
+              class="text-caption font-medium cursor-pointer"
+              :class="{ 'text-fg-muted': !selectedRequest }"
             >
               Use Selected Request
             </label>
-            <span v-if="!selectedRequest" class="text-xs text-surface-500"
+            <span v-if="!selectedRequest" class="text-caption text-fg-muted"
               >(None selected)</span
             >
           </div>
         </div>
 
         <div v-if="!useCustomUrl && !useSelectedRequest" class="space-y-2">
-          <label class="block text-sm font-medium">Select Session</label>
+          <label class="block text-caption font-medium">Select Session</label>
           <Dropdown
             :model-value="selectedSessionId"
             :options="sessions"
@@ -150,21 +157,21 @@ const handleSelectedRequestSelect = (value: boolean) => {
           />
           <div
             v-if="selectedSession"
-            class="bg-surface-800 rounded p-3 text-sm"
+            class="bg-surface-raised rounded p-3 text-caption"
           >
             <div class="flex items-center gap-2 mb-2">
               <div
                 class="w-2 h-2 rounded-full"
                 :class="{
-                  'bg-green-500': selectedSession.status === 'success',
-                  'bg-yellow-500': selectedSession.status === 'warning',
-                  'bg-red-500': selectedSession.status === 'error',
-                  'bg-surface-500': !selectedSession.status,
+                  'bg-fill-success': selectedSession.status === 'success',
+                  'bg-fill-secondary': selectedSession.status === 'warning',
+                  'bg-fill-danger': selectedSession.status === 'error',
+                  'bg-fill-neutral': !selectedSession.status,
                 }"
               ></div>
               <span class="font-medium">{{ selectedSession.title }}</span>
             </div>
-            <div class="text-xs text-surface-400">
+            <div class="text-caption text-fg-muted">
               <div><strong>URL:</strong> {{ selectedSession.url }}</div>
               <div>
                 <strong>Introspection:</strong>
@@ -183,22 +190,24 @@ const handleSelectedRequestSelect = (value: boolean) => {
         </div>
 
         <div v-if="useCustomUrl" class="space-y-2">
-          <label class="block text-sm font-medium">GraphQL Endpoint URL</label>
+          <label class="block text-caption font-medium"
+            >GraphQL Endpoint URL</label
+          >
           <input
             :value="customUrl"
             type="text"
             placeholder="https://api.example.com/graphql"
-            class="w-full px-3 py-2 bg-surface-700 border border-surface-600 rounded text-sm"
+            class="w-full px-3 py-2 bg-surface-page border border-line-default rounded text-caption"
             @input="handleCustomUrlInput"
           />
         </div>
 
         <div
           v-if="useSelectedRequest && selectedRequest"
-          class="space-y-2 bg-surface-800 rounded p-3"
+          class="space-y-2 bg-surface-raised rounded p-3"
         >
-          <div class="text-sm font-medium mb-2">Selected Request</div>
-          <div class="text-xs text-surface-400 space-y-1">
+          <div class="text-caption font-medium mb-2">Selected Request</div>
+          <div class="text-caption text-fg-muted space-y-1">
             <div v-if="selectedRequest.id">
               <strong>ID:</strong> {{ selectedRequest.id }}
             </div>

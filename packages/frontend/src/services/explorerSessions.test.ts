@@ -105,6 +105,7 @@ describe("ExplorerSessionStore", () => {
       ],
       selectedExplorerSessionId: "legacy-session",
     };
+    const errorSpy = vi.fn();
     const sdk = {
       storage: {
         get: () => persisted,
@@ -114,10 +115,8 @@ describe("ExplorerSessionStore", () => {
         },
         onChange: () => undefined,
       },
+      log: { error: errorSpy },
     } as unknown as FrontendSDK;
-    const errorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
     const store = new ExplorerSessionStore(sdk, new StorageService(sdk));
 
     await store.load();

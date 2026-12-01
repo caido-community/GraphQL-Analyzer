@@ -123,9 +123,3 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-#plugin--graphql-analyzer {
-  height: 100%;
-}
-</style>

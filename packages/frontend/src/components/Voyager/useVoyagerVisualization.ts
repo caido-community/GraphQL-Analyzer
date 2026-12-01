@@ -13,7 +13,7 @@ import {
 import { useSDK } from "@/plugins/sdk";
 
 const NODE_RENDER_MARGIN_PX = 250;
-const FIELD_DETAIL_SCALE = 0.55;
+const FIELD_DETAIL_SCALE = 0.35;
 const LINK_DETAIL_SCALE = 0.35;
 const MAX_VISIBLE_LINKS = 5_000;
 
@@ -89,9 +89,13 @@ export function useVoyagerVisualization(
       rootWidth = Math.max(rootWidth, dimensions.width);
     };
 
-    addRoot("Query", schema.queries, "hsl(var(--c-primary-600))");
-    addRoot("Mutation", schema.mutations, "hsl(var(--c-danger-600))");
-    addRoot("Subscription", schema.subscriptions, "hsl(var(--c-info-600))");
+    addRoot("Query", schema.queries, "var(--color-fill-primary)");
+    addRoot("Mutation", schema.mutations, "var(--color-fill-danger-strong)");
+    addRoot(
+      "Subscription",
+      schema.subscriptions,
+      "var(--color-fill-info-strong)",
+    );
 
     const objectDimensions = schema.types.map((type) =>
       calculateBoxDimensions(type.fields ?? [], type.name),
@@ -127,7 +131,7 @@ export function useVoyagerVisualization(
         id: nextId++,
         name: type.name,
         type: "object",
-        color: "hsl(var(--c-success-600))",
+        color: "var(--color-fill-success-strong)",
         fields: type.fields ?? [],
         x: currentX,
         y: currentY,
@@ -158,7 +162,7 @@ export function useVoyagerVisualization(
         id: nextId++,
         name: enumType.name,
         type: "enum",
-        color: "hsl(var(--c-secondary-600))",
+        color: "var(--color-fill-warn-strong)",
         fields,
         x: enumX,
         y: enumY,
@@ -236,8 +240,8 @@ export function useVoyagerVisualization(
         .append("svg")
         .attr("width", "100%")
         .attr("height", "100%")
-        .style("background", "hsl(var(--c-surface-800))")
-        .style("border", "1px solid hsl(var(--c-surface-600))");
+        .style("background", "var(--color-surface-page)")
+        .style("border", "1px solid var(--color-line-default)");
       const world = svg.append("g").attr("class", "voyager-world");
       const linkLayer = world.append("g").attr("class", "links");
       const nodeLayer = world.append("g").attr("class", "nodes");
@@ -277,7 +281,7 @@ export function useVoyagerVisualization(
             .attr("x", 8)
             .attr("y", (field) => 35 + field.index * LAYOUT.FIELD_HEIGHT)
             .attr("font-size", "11px")
-            .attr("fill", "hsl(var(--c-surface-0))")
+            .attr("fill", "var(--color-fg-strong)")
             .attr("font-family", "monospace")
             .text((field) => field.field.name);
           node
@@ -289,7 +293,7 @@ export function useVoyagerVisualization(
             .attr("y", (field) => 35 + field.index * LAYOUT.FIELD_HEIGHT)
             .attr("text-anchor", "end")
             .attr("font-size", "10px")
-            .attr("fill", "hsl(var(--c-surface-300))")
+            .attr("fill", "var(--color-fg-subtle)")
             .attr("font-style", "italic")
             .text((field) => field.field.type);
         });
@@ -333,7 +337,7 @@ export function useVoyagerVisualization(
                 .attr("class", "node-title")
                 .attr("y", 17)
                 .attr("text-anchor", "middle")
-                .attr("fill", "#ffffff")
+                .attr("fill", "var(--color-fg-on-primary)")
                 .attr("font-size", "12px")
                 .attr("font-weight", "bold");
               return group;
@@ -347,11 +351,9 @@ export function useVoyagerVisualization(
           .select(".node-body")
           .attr("width", (node) => node.width)
           .attr("height", (node) => node.height)
-          .attr("fill", "hsl(var(--c-surface-700))")
+          .attr("fill", "var(--color-surface-raised)")
           .attr("stroke", (node) =>
-            matchesSearch(node, search)
-              ? "hsl(var(--c-warning-400))"
-              : node.color,
+            matchesSearch(node, search) ? "var(--color-line-warn)" : node.color,
           )
           .attr("stroke-width", (node) =>
             matchesSearch(node, search) ? 3 : 2,
@@ -393,8 +395,8 @@ export function useVoyagerVisualization(
           .attr("d", linkPath)
           .attr("stroke", (link) =>
             link.fromRoot === true
-              ? "hsl(var(--c-primary-400))"
-              : "hsl(var(--c-surface-400))",
+              ? "var(--color-line-primary)"
+              : "var(--color-line-strong)",
           )
           .attr("stroke-width", (link) => (link.fromRoot === true ? 2.5 : 1.5))
           .attr("fill", "none")
@@ -502,11 +504,11 @@ function showTooltip(event: MouseEvent, node: D3Node): void {
     .attr("class", "voyager-tooltip")
     .style("position", "absolute")
     .style("pointer-events", "none")
-    .style("background", "hsl(var(--c-surface-900))")
-    .style("border", "1px solid hsl(var(--c-surface-600))")
+    .style("background", "var(--color-surface-raised)")
+    .style("border", "1px solid var(--color-line-default)")
     .style("padding", "8px")
     .style("border-radius", "6px")
-    .style("color", "hsl(var(--c-surface-200))");
+    .style("color", "var(--color-fg-default)");
   tooltip.append("div").style("font-weight", "bold").text(node.name);
   tooltip
     .append("div")

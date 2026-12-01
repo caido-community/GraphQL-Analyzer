@@ -16,7 +16,7 @@ import { SessionTab } from "@/components/dashboard";
 import { useSDK } from "@/plugins/sdk";
 import { createStorageService } from "@/services/storage";
 
-const props = defineProps<{
+const { navigateTo } = defineProps<{
   navigateTo?: (
     page: "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "History",
   ) => void;
@@ -115,7 +115,7 @@ const loadExplorerState = async () => {
     );
     if (foundItem) {
       handleNodeSelect({
-        data: foundItem.data as { type: string; content: unknown },
+        data: foundItem.data,
       });
     }
   } else {
@@ -142,14 +142,14 @@ const handleClearAll = async () => {
 };
 
 const handleOpenInVoyager = () => {
-  if (props.navigateTo) {
-    props.navigateTo("Voyager");
+  if (navigateTo) {
+    navigateTo("Voyager");
   }
 };
 
 const handleSendToAttacker = () => {
-  if (props.navigateTo) {
-    props.navigateTo("Attacks");
+  if (navigateTo) {
+    navigateTo("Attacks");
   }
 };
 
@@ -263,9 +263,9 @@ onActivated(async () => {
     </div>
 
     <div v-else class="flex-1 flex items-center justify-center">
-      <div class="text-center text-surface-500">
-        <i class="fas fa-search text-4xl mb-4"></i>
-        <div class="text-lg mb-2">No GraphQL sessions found</div>
+      <div class="text-center text-fg-muted">
+        <i class="fas fa-search icon-message mb-4"></i>
+        <div class="text-heading mb-2">No GraphQL sessions found</div>
         <div>
           Go to the <strong>Dashboard</strong> tab to scan a GraphQL endpoint
         </div>

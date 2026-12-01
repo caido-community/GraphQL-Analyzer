@@ -9,7 +9,7 @@ export class StorageService {
   private revision = 0;
   private readonly dirtyKeyRevisions = new Map<string, number>();
   private writePromise: Promise<void> | undefined;
-  private deferredTimer: ReturnType<typeof setTimeout> | undefined;
+  private deferredTimer: Timeout | undefined;
   private retryAttempt = 0;
 
   constructor(private readonly sdk: FrontendSDK) {
@@ -127,7 +127,9 @@ export class StorageService {
     }
     this.deferredTimer = globalThis.setTimeout(() => {
       this.deferredTimer = undefined;
-      void this.flush().catch(logStorageError);
+      void this.flush().catch((error: unknown) =>
+        logStorageError(this.sdk, error),
+      );
     }, DEFERRED_WRITE_DELAY_MS);
   }
 
@@ -140,7 +142,9 @@ export class StorageService {
     this.retryAttempt++;
     this.deferredTimer = globalThis.setTimeout(() => {
       this.deferredTimer = undefined;
-      void this.flush().catch(logStorageError);
+      void this.flush().catch((error: unknown) =>
+        logStorageError(this.sdk, error),
+      );
     }, delay);
   }
 
@@ -176,8 +180,8 @@ function normalizeStorage(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function logStorageError(error: unknown): void {
-  console.error(
+function logStorageError(sdk: FrontendSDK, error: unknown): void {
+  sdk.log.error(
     `Failed to persist GraphQL Analyzer state: ${error instanceof Error ? error.message : String(error)}`,
   );
 }

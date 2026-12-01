@@ -4,7 +4,8 @@ import {
   type RequestDraft,
   type RequestFull,
 } from "@caido/sdk-frontend";
-import { type EditorView } from "@codemirror/view";
+import { Compartment, StateEffect } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import SelectButton from "primevue/selectbutton";
@@ -22,33 +23,60 @@ import {
 
 import { viewModeActiveTab } from "./viewModeState";
 
-const props = defineProps<{
+const { sdk, request, draft, view } = defineProps<{
   sdk: API;
   request?: RequestFull;
   draft?: RequestDraft;
   view: EditorView;
 }>();
 
-const storageService = createStorageService(
-  props.sdk as unknown as FrontendSDK,
-);
+const storageService = createStorageService(sdk as unknown as FrontendSDK);
 
 const editableQuery = ref("");
 const editableVariables = ref("{}");
 const editableOperationName = ref("");
 const queryValidationErrors = ref<string[]>([]);
-const tabs = ["Query", "Variables", "Request Info"];
+const tabs = ["Query", "Variables"];
 const activeTab = viewModeActiveTab;
 
 const lastWrittenRaw = ref("");
 const initialized = ref({ query: "", variables: "{}", operationName: "" });
 
-const getRawData = computed((): string => {
-  if (props.draft !== undefined) {
-    return props.draft.raw;
-  }
-  return props.request?.raw ?? "";
-});
+const editorRaw = ref(draft?.raw ?? request?.raw ?? "");
+const editorListener = new Compartment();
+
+const followEditor = (target: EditorView) => {
+  editorRaw.value = target.state.doc.toString();
+  target.dispatch({
+    effects: StateEffect.appendConfig.of(
+      editorListener.of(
+        EditorView.updateListener.of((update) => {
+          if (update.docChanged) {
+            editorRaw.value = update.state.doc.toString();
+          }
+        }),
+      ),
+    ),
+  });
+};
+
+watch(
+  () => view,
+  (next, previous) => {
+    previous?.dispatch({ effects: editorListener.reconfigure([]) });
+    followEditor(next);
+  },
+  { immediate: true },
+);
+
+watch(
+  () => draft?.raw ?? request?.raw,
+  (raw) => {
+    if (raw !== undefined) editorRaw.value = raw;
+  },
+);
+
+const getRawData = computed(() => editorRaw.value);
 
 const parsedHttp = computed(() => parseHttpMessage(getRawData.value));
 
@@ -65,7 +93,7 @@ const isPersistedQuery = computed(
 );
 
 const isEditable = computed(
-  () => props.draft !== undefined && !isPersistedQuery.value,
+  () => draft !== undefined && !isPersistedQuery.value,
 );
 
 const isActuallyGraphQL = computed(
@@ -75,7 +103,7 @@ const isActuallyGraphQL = computed(
 );
 
 const endpoint = computed(() => {
-  const source = props.draft ?? props.request;
+  const source = draft ?? request;
   return {
     method: parsedHttp.value?.method ?? "POST",
     host: source?.host ?? "unknown",
@@ -182,7 +210,7 @@ const initializeData = () => {
   };
 };
 
-let writeTimer: ReturnType<typeof setTimeout> | undefined;
+let writeTimer: number | undefined;
 
 watch(
   getRawData,
@@ -262,30 +290,30 @@ const queryFields = computed(() => parseQueryFields(editableQuery.value));
 const copyQuery = async () => {
   try {
     if (!editableQuery.value || editableQuery.value.trim() === "") {
-      props.sdk.window.showToast("No query to copy", { variant: "warning" });
+      sdk.window.showToast("No query to copy", { variant: "warning" });
       return;
     }
 
     await navigator.clipboard.writeText(editableQuery.value);
-    props.sdk.window.showToast(
+    sdk.window.showToast(
       `Copied ${editableQuery.value.length} characters to clipboard`,
       {
         variant: "success",
       },
     );
   } catch (error) {
-    props.sdk.window.showToast("Failed to copy query", { variant: "error" });
+    sdk.window.showToast("Failed to copy query", { variant: "error" });
   }
 };
 
 const saveToScanner = async () => {
-  if (props.request === undefined || props.request === null) {
-    props.sdk.window.showToast("No request available", { variant: "error" });
+  if (request === undefined || request === null) {
+    sdk.window.showToast("No request available", { variant: "error" });
     return;
   }
-  const requestId = props.request.id?.toString();
+  const requestId = request.id?.toString();
   if (requestId === undefined) {
-    props.sdk.window.showToast("No request ID available", { variant: "error" });
+    sdk.window.showToast("No request ID available", { variant: "error" });
     return;
   }
 
@@ -309,19 +337,19 @@ const saveToScanner = async () => {
     }),
   );
 
-  props.sdk.window.showToast("Scanning GraphQL endpoint...", {
+  sdk.window.showToast("Scanning GraphQL endpoint...", {
     variant: "info",
   });
 };
 
 const saveToAttacker = async () => {
-  if (props.request === undefined || props.request === null) {
-    props.sdk.window.showToast("No request available", { variant: "error" });
+  if (request === undefined || request === null) {
+    sdk.window.showToast("No request available", { variant: "error" });
     return;
   }
-  const requestId = props.request.id?.toString();
+  const requestId = request.id?.toString();
   if (requestId === undefined) {
-    props.sdk.window.showToast("No request ID available", { variant: "error" });
+    sdk.window.showToast("No request ID available", { variant: "error" });
     return;
   }
 
@@ -345,7 +373,7 @@ const saveToAttacker = async () => {
     }),
   );
 
-  props.sdk.window.showToast("Sending to attack page...", {
+  sdk.window.showToast("Sending to attack page...", {
     variant: "info",
   });
 };
@@ -405,17 +433,17 @@ const applyEdit = () => {
 
   const newRaw = reconstructRawHttpRequest(newBody);
   if (newRaw === undefined) return;
-  if (newRaw === props.view.state.doc.toString()) return;
+  if (newRaw === view.state.doc.toString()) return;
 
   lastWrittenRaw.value = newRaw;
-  props.view.dispatch({
-    changes: { from: 0, to: props.view.state.doc.length, insert: newRaw },
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: newRaw },
   });
 };
 
 const scheduleApplyEdit = () => {
   if (writeTimer !== undefined) clearTimeout(writeTimer);
-  writeTimer = setTimeout(() => {
+  writeTimer = window.setTimeout(() => {
     writeTimer = undefined;
     applyEdit();
   }, 400);
@@ -427,6 +455,7 @@ watch(
 );
 
 onUnmounted(() => {
+  view.dispatch({ effects: editorListener.reconfigure([]) });
   if (writeTimer !== undefined) clearTimeout(writeTimer);
 });
 
@@ -439,10 +468,10 @@ const addIntrospectionQuery = () => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col bg-surface-800">
+  <div class="h-full flex flex-col bg-surface-raised">
     <div v-if="isActuallyGraphQL" class="flex-1 min-h-0 flex flex-col">
       <div
-        class="flex items-center justify-between p-2 border-b border-surface-600 flex-shrink-0"
+        class="flex items-center justify-between p-2 border-b border-line-default flex-shrink-0"
       >
         <div class="flex items-center gap-2">
           <SelectButton
@@ -458,7 +487,7 @@ const addIntrospectionQuery = () => {
             v-tooltip="'Add introspection query'"
             icon="fas fa-magic"
             size="small"
-            severity="secondary"
+            severity="contrast"
             text
             @click="addIntrospectionQuery"
           />
@@ -466,7 +495,7 @@ const addIntrospectionQuery = () => {
             v-tooltip="'Copy Query'"
             icon="fas fa-copy"
             size="small"
-            severity="secondary"
+            severity="contrast"
             text
             @click="copyQuery"
           />
@@ -497,7 +526,9 @@ const addIntrospectionQuery = () => {
                 v-if="isEditable || graphqlData?.operationName"
                 class="mb-2 flex-shrink-0"
               >
-                <label class="block text-sm font-medium text-surface-200 mb-1">
+                <label
+                  class="block text-caption font-medium text-fg-default mb-1"
+                >
                   Operation Name
                 </label>
                 <InputText
@@ -506,28 +537,28 @@ const addIntrospectionQuery = () => {
                   class="w-full"
                   placeholder="Enter operation name (optional)"
                 />
-                <div v-else class="text-sm font-mono text-surface-300">
+                <div v-else class="text-caption font-mono text-fg-subtle">
                   {{ graphqlData?.operationName || "None" }}
                 </div>
               </div>
 
               <div
                 v-if="queryValidationErrors.length > 0"
-                class="border border-red-500 rounded p-2 mb-2 flex-shrink-0"
+                class="border border-line-danger rounded p-2 mb-2 flex-shrink-0"
               >
                 <div
-                  class="flex items-center gap-2 text-red-400 text-sm font-medium mb-1"
+                  class="flex items-center gap-2 text-fg-danger text-caption font-medium mb-1"
                 >
                   <i class="fas fa-exclamation-triangle"></i>
                   <span>Validation Issues:</span>
                 </div>
-                <ul class="text-xs text-red-300 space-y-1">
+                <ul class="text-caption text-fg-danger space-y-1">
                   <li
                     v-for="error in queryValidationErrors"
                     :key="error"
                     class="flex items-center gap-2"
                   >
-                    <i class="fas fa-dot-circle text-xs"></i>
+                    <i class="fas fa-dot-circle text-caption"></i>
                     {{ error }}
                   </li>
                 </ul>
@@ -535,21 +566,21 @@ const addIntrospectionQuery = () => {
 
               <div
                 v-if="isPersistedQuery"
-                class="flex-1 min-h-0 border border-surface-600 rounded bg-surface-900 p-4 flex flex-col items-center justify-center text-center"
+                class="flex-1 min-h-0 border border-line-default rounded bg-surface-page p-4 flex flex-col items-center justify-center text-center"
               >
-                <i class="fas fa-fingerprint text-2xl text-info-400 mb-2"></i>
-                <div class="text-sm text-surface-200">
+                <i class="fas fa-fingerprint text-title text-fg-info mb-2"></i>
+                <div class="text-caption text-fg-default">
                   Persisted query. The query text is not sent inline.
                 </div>
                 <div
-                  class="text-xs text-surface-400 mt-1 font-mono break-all max-w-full"
+                  class="text-caption text-fg-muted mt-1 font-mono break-all max-w-full"
                 >
                   SHA-256: {{ graphqlData?.persistedQueryHash }}
                 </div>
               </div>
               <div
                 v-else
-                class="flex-1 min-h-0 border border-surface-600 rounded overflow-hidden bg-surface-900"
+                class="flex-1 min-h-0 border border-line-default rounded overflow-hidden bg-surface-page"
               >
                 <CodeEditor
                   :content="editableQuery"
@@ -567,15 +598,15 @@ const addIntrospectionQuery = () => {
             <div class="h-full flex gap-2 p-2">
               <div class="flex-1 min-w-0 flex flex-col">
                 <div class="mb-2 flex-shrink-0">
-                  <h4 class="text-sm font-medium text-surface-200">
+                  <h4 class="text-caption font-medium text-fg-default">
                     Variables JSON
                   </h4>
-                  <p class="text-xs text-surface-400">
+                  <p class="text-caption text-fg-muted">
                     Variable values sent with the GraphQL query
                   </p>
                 </div>
                 <div
-                  class="flex-1 min-h-0 border border-surface-600 rounded overflow-hidden"
+                  class="flex-1 min-h-0 border border-line-default rounded overflow-hidden"
                 >
                   <CodeEditor
                     :content="editableVariables"
@@ -590,23 +621,23 @@ const addIntrospectionQuery = () => {
 
               <div class="w-80 flex-shrink-0 flex flex-col">
                 <div class="mb-2 flex-shrink-0">
-                  <h4 class="text-sm font-medium text-surface-200">
+                  <h4 class="text-caption font-medium text-fg-default">
                     Query Fields ({{ queryFields.length }})
                   </h4>
-                  <p class="text-xs text-surface-400">
+                  <p class="text-caption text-fg-muted">
                     All fields detected in the GraphQL query
                   </p>
                 </div>
                 <div
-                  class="flex-1 min-h-0 border border-surface-600 rounded overflow-hidden"
+                  class="flex-1 min-h-0 border border-line-default rounded overflow-hidden"
                 >
                   <div
                     v-if="queryFields.length === 0"
-                    class="flex items-center justify-center h-full text-surface-500"
+                    class="flex items-center justify-center h-full text-fg-muted"
                   >
                     <div class="text-center">
-                      <i class="fas fa-search text-xl mb-2"></i>
-                      <div class="text-sm">No fields detected</div>
+                      <i class="fas fa-search text-title mb-2"></i>
+                      <div class="text-caption">No fields detected</div>
                     </div>
                   </div>
                   <div v-else class="h-full overflow-auto p-2">
@@ -614,75 +645,19 @@ const addIntrospectionQuery = () => {
                       <div
                         v-for="field in queryFields"
                         :key="field.name"
-                        class="flex items-center gap-2 p-2 border border-surface-700 rounded"
+                        class="flex items-center gap-2 p-2 border border-line-subtle rounded"
                       >
-                        <i class="fas fa-code text-primary-400 text-xs"></i>
+                        <i class="fas fa-code text-fg-link text-caption"></i>
                         <div class="flex-1 min-w-0">
                           <div
-                            class="text-sm font-mono text-surface-100 truncate"
+                            class="text-caption font-mono text-fg-strong truncate"
                           >
                             {{ field.name }}
                           </div>
-                          <div class="text-xs text-surface-400">
+                          <div class="text-caption text-fg-muted">
                             {{ field.type }}
                           </div>
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div v-show="activeTab === 'Request Info'" class="h-full">
-            <div class="h-full overflow-auto p-2">
-              <div class="space-y-3">
-                <div
-                  v-if="graphqlData?.operationName"
-                  class="border border-surface-600 rounded p-3"
-                >
-                  <h4
-                    class="text-sm font-medium text-surface-200 mb-2 flex items-center gap-2"
-                  >
-                    <i class="fas fa-tag text-warning-400"></i>
-                    Operation Name
-                  </h4>
-                  <div class="text-lg font-mono text-warning-300">
-                    {{ graphqlData.operationName }}
-                  </div>
-                </div>
-
-                <div class="border border-surface-600 rounded p-3">
-                  <h4
-                    class="text-sm font-medium text-surface-200 mb-2 flex items-center gap-2"
-                  >
-                    <i class="fas fa-server text-info-400"></i>
-                    Endpoint Details
-                  </h4>
-                  <div class="grid grid-cols-2 gap-3">
-                    <div>
-                      <div class="text-xs text-surface-400 mb-1">Method</div>
-                      <div class="font-mono text-surface-100">
-                        {{ endpoint.method }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-xs text-surface-400 mb-1">Host</div>
-                      <div class="font-mono text-surface-100 break-all">
-                        {{ endpoint.host }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-xs text-surface-400 mb-1">Path</div>
-                      <div class="font-mono text-surface-100 break-all">
-                        {{ endpoint.path }}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-xs text-surface-400 mb-1">Port</div>
-                      <div class="font-mono text-surface-100">
-                        {{ endpoint.port }}
                       </div>
                     </div>
                   </div>
@@ -694,9 +669,9 @@ const addIntrospectionQuery = () => {
       </div>
 
       <div
-        class="flex items-center justify-between px-3 py-1 border-t border-surface-600 bg-surface-800 text-xs flex-shrink-0"
+        class="flex items-center justify-between px-3 py-1 border-t border-line-default bg-surface-raised text-caption flex-shrink-0"
       >
-        <div class="flex items-center gap-3 text-surface-400">
+        <div class="flex items-center gap-3 text-fg-muted">
           <span class="flex items-center gap-1">
             <i class="fas fa-server"></i>
             {{ endpoint.host }}
@@ -706,15 +681,15 @@ const addIntrospectionQuery = () => {
             {{ editableQuery.split("\n").length }} lines
           </span>
         </div>
-        <div class="text-success-400 font-medium">GraphQL</div>
+        <div class="text-fg-success font-medium">GraphQL</div>
       </div>
     </div>
 
     <div v-else class="flex-1 flex items-center justify-center">
-      <div class="text-center text-surface-500">
-        <i class="fas fa-exclamation-circle text-4xl mb-4"></i>
-        <div class="text-lg font-semibold mb-2">Not a GraphQL Request</div>
-        <div class="text-sm">
+      <div class="text-center text-fg-muted">
+        <i class="fas fa-exclamation-circle icon-message mb-4"></i>
+        <div class="text-heading font-bold mb-2">Not a GraphQL Request</div>
+        <div class="text-caption">
           This request does not contain GraphQL query data
         </div>
       </div>

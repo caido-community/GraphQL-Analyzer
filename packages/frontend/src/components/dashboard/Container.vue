@@ -11,7 +11,7 @@ import { useSchemaImport } from "./useSchemaImport";
 
 defineOptions({ name: "DashboardContainer" });
 
-const props = defineProps<{
+const { navigateTo } = defineProps<{
   navigateTo?: (
     page: "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "History",
   ) => void;
@@ -29,12 +29,9 @@ const {
   loadRecentSessions,
   selectSession,
   deleteAllData,
-} = useScanning(props.navigateTo);
+} = useScanning(navigateTo);
 
-const { importSchemaFile } = useSchemaImport(
-  props.navigateTo,
-  loadRecentSessions,
-);
+const { importSchemaFile } = useSchemaImport(navigateTo, loadRecentSessions);
 
 const showImportDialog = ref(false);
 

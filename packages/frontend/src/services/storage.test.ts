@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { StorageService } from "./storage";
 
@@ -12,7 +12,7 @@ function createStorageSDK(
 ): {
   sdk: FrontendSDK;
   emitChange: StorageChangeCallback;
-  set: ReturnType<typeof vi.fn>;
+  set: Mock;
 } {
   let persisted = { ...initial };
   let onChange: StorageChangeCallback = () => undefined;
