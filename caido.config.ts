@@ -9,7 +9,7 @@ export default defineConfig({
   id,
   name: "GraphQL Analyzer",
   description: "Plugin for GraphQL schema discovery, visualization, and advanced security",
-  version: "1.1.0",
+  version: "1.2.0",
   author: {
     name: "Amr Elsagaei",
     email: "info@amrelsagaei.com",
