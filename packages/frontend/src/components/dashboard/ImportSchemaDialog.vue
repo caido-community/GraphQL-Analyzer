@@ -113,34 +113,11 @@ const resetAndClose = () => {
   <Dialog
     v-model:visible="isVisible"
     modal
+    header="Import Schema"
     class="w-130"
     :closable="!isImporting"
-    :pt="{
-      root: { class: 'p-0 rounded overflow-hidden' },
-      header: {
-        class:
-          'p-4 border-b border-line-subtle bg-surface-raised flex items-center justify-between',
-      },
-      content: { class: 'p-4 bg-surface-page' },
-      footer: {
-        class:
-          'p-4 border-t border-line-subtle flex justify-end gap-2 bg-surface-raised',
-      },
-      closeButton: {
-        class:
-          'text-fg-subtle hover:text-fg-strong w-8 h-8 flex items-center justify-center',
-      },
-      closeButtonIcon: { class: 'text-fg-subtle text-heading' },
-    }"
     @hide="resetAndClose"
   >
-    <template #header>
-      <div class="flex items-center gap-2">
-        <i class="fas fa-file-import text-fg-link"></i>
-        <span class="text-heading font-bold text-fg-strong">Import Schema</span>
-      </div>
-    </template>
-
     <div class="space-y-4">
       <p class="text-caption text-fg-subtle">
         Import a GraphQL introspection JSON file to explore the schema in

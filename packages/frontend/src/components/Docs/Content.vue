@@ -106,8 +106,8 @@ const copyTwitter = () => {
       <h2 class="text-title font-bold mb-4">GraphQL View Mode</h2>
       <p class="text-fg-subtle mb-6">
         GraphQL Analyzer adds a GraphQL view mode to supported Caido request
-        editors. It separates the operation into Query, Variables, and Request
-        Info tabs so the request is easier to inspect and edit.
+        editors. It separates the operation into Query and Variables tabs so the
+        request is easier to inspect and edit.
       </p>
 
       <div class="space-y-4">

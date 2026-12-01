@@ -1697,7 +1697,7 @@ export default {
       <Splitter class="h-full">
         <!-- Configuration Panel (Left 40%) -->
         <SplitterPanel :size="40" :min-size="30" class="overflow-hidden">
-          <div class="h-full overflow-auto pr-2 space-y-3">
+          <div class="h-full overflow-auto pr-1 space-y-1">
             <!-- Attack Session Required State -->
             <div
               v-if="!selectedAttackSessionId && attackSessions.length === 0"

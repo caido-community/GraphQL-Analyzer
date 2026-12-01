@@ -215,7 +215,10 @@ let writeTimer: number | undefined;
 watch(
   getRawData,
   () => {
-    if (getRawData.value === lastWrittenRaw.value) return;
+    if (getRawData.value === lastWrittenRaw.value) {
+      lastWrittenRaw.value = "";
+      return;
+    }
     if (writeTimer !== undefined) {
       clearTimeout(writeTimer);
       writeTimer = undefined;

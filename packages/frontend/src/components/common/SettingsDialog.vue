@@ -59,34 +59,8 @@ watch(
 </script>
 
 <template>
-  <Dialog
-    v-model:visible="isVisible"
-    modal
-    class="w-125"
-    :pt="{
-      root: { class: 'p-0 rounded overflow-hidden' },
-      header: {
-        class:
-          'p-4 border-b border-line-subtle bg-surface-raised flex items-center justify-between',
-      },
-      content: { class: 'p-4 bg-surface-page' },
-      footer: {
-        class:
-          'p-4 border-t border-line-subtle flex justify-end gap-2 bg-surface-raised',
-      },
-      closeButton: {
-        class:
-          'text-fg-subtle hover:text-fg-strong w-8 h-8 flex items-center justify-center',
-      },
-      closeButtonIcon: { class: 'text-fg-subtle text-heading' },
-    }"
-  >
-    <template #header>
-      <div class="flex items-center justify-between w-full">
-        <span class="text-heading font-bold text-fg-strong">Settings</span>
-      </div>
-    </template>
-    <div class="p-4 bg-surface-page space-y-4">
+  <Dialog v-model:visible="isVisible" modal header="Settings" class="w-125">
+    <div class="space-y-4">
       <div>
         <div class="flex items-center gap-2 mb-2">
           <label class="text-caption font-medium text-fg-default"
