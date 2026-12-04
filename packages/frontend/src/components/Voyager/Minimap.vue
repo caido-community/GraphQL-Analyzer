@@ -3,7 +3,7 @@ import { onMounted, ref } from "vue";
 
 import type { D3Node } from "./types";
 
-defineProps<{
+const { minimapViewBox, minimapViewport, cachedD3Data } = defineProps<{
   minimapViewBox: { x: number; y: number; width: number; height: number };
   minimapViewport: { x: number; y: number; width: number; height: number };
   cachedD3Data: { nodes: D3Node[]; links: unknown[] } | undefined;
@@ -25,14 +25,12 @@ onMounted(() => {
 <template>
   <div
     v-if="cachedD3Data !== undefined"
-    class="absolute bottom-4 right-4 w-48 h-32 border border-surface-500 rounded-lg shadow-lg overflow-hidden"
-    style="background: hsl(var(--c-surface-900))"
+    class="absolute bottom-4 right-4 w-48 h-32 border border-line-strong rounded overflow-hidden bg-surface-page"
   >
     <svg
       ref="minimapSvgRef"
-      class="w-full h-full"
+      class="w-full h-full bg-surface-raised"
       :viewBox="`${minimapViewBox.x} ${minimapViewBox.y} ${minimapViewBox.width} ${minimapViewBox.height}`"
-      style="background: hsl(var(--c-surface-800))"
     >
       <defs>
         <mask id="minimap-mask">
@@ -80,22 +78,18 @@ onMounted(() => {
         />
 
         <rect
-          class="minimap-viewport"
+          class="minimap-viewport fill-fg-strong/5 stroke-line-primary cursor-move"
           :x="minimapViewport.x"
           :y="minimapViewport.y"
           :width="minimapViewport.width"
           :height="minimapViewport.height"
-          fill="rgba(255, 255, 255, 0.05)"
-          stroke="hsl(var(--c-primary-300))"
           stroke-width="35"
           opacity="0.95"
-          style="cursor: move"
         />
       </g>
     </svg>
     <div
-      class="absolute top-1 left-1 text-xs text-surface-400 px-2 py-1 rounded"
-      style="background: rgba(0, 0, 0, 0.6)"
+      class="absolute top-1 left-1 text-caption text-fg-muted px-2 py-1 rounded bg-surface-page/60"
     >
       Minimap
     </div>

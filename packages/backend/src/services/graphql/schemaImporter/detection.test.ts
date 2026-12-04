@@ -42,7 +42,7 @@ describe("detectSchemaFormat", () => {
   });
 
   it("returns unknown for a primitive value", () => {
-    const result = detectSchemaFormat("just a string" as unknown);
+    const result = detectSchemaFormat("just a string");
     expect(result.format).toBe("unknown");
   });
 

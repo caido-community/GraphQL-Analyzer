@@ -19,7 +19,7 @@ type TableRow = {
   rawResult: AttackResult;
 };
 
-defineProps<{
+const { tableData, selectedResult } = defineProps<{
   tableData: TableRow[];
   selectedResult: AttackResult | undefined;
 }>();
@@ -43,18 +43,18 @@ const getAttackTypeLabel = (attackType: string): string => {
 
 const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
   if (findings.some((f) => f.severity === "critical")) {
-    return "bg-red-900 text-red-400";
+    return "bg-surface-danger text-fg-danger";
   }
   if (findings.some((f) => f.severity === "high")) {
-    return "bg-red-900 text-red-400";
+    return "bg-surface-danger text-fg-danger";
   }
   if (findings.some((f) => f.severity === "medium")) {
-    return "bg-yellow-900 text-yellow-400";
+    return "bg-surface-secondary text-fg-secondary";
   }
   if (findings.some((f) => f.severity === "low")) {
-    return "bg-blue-900 text-blue-400";
+    return "bg-surface-info text-fg-info";
   }
-  return "bg-gray-900 text-gray-400";
+  return "bg-surface-raised text-fg-muted";
 };
 </script>
 
@@ -68,8 +68,8 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
   >
     <template #content>
       <div class="h-full flex flex-col">
-        <div class="p-4 border-b border-surface-600">
-          <h4 class="text-base font-semibold">Attack Results</h4>
+        <div class="p-4 border-b border-line-default">
+          <h4 class="text-body font-bold">Attack Results</h4>
         </div>
 
         <div class="flex-1 overflow-auto">
@@ -79,16 +79,16 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
             :selection="selectedResult"
             class="w-full"
             :pt="{
-              table: { class: 'text-sm w-full' },
+              table: { class: 'text-caption w-full' },
               bodyRow: {
-                class: 'cursor-pointer hover:bg-surface-700',
+                class: 'cursor-pointer hover:bg-surface-hover',
               },
             }"
             @row-select="emit('select-result', $event.data.rawResult)"
           >
             <Column field="id" header="ID" class="w-16 text-center">
               <template #body="{ data }">
-                <span class="font-mono text-surface-200">{{ data.id }}</span>
+                <span class="font-mono text-fg-default">{{ data.id }}</span>
               </template>
             </Column>
 
@@ -99,13 +99,14 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
             >
               <template #body="{ data }">
                 <span
-                  class="px-2 py-1 rounded text-xs font-medium"
+                  class="px-2 py-1 rounded text-caption font-medium"
                   :class="{
-                    'bg-green-900 text-green-400': data.statusCode === 200,
-                    'bg-red-900 text-red-400': data.statusCode >= 400,
-                    'bg-yellow-900 text-yellow-400':
+                    'bg-surface-success text-fg-success':
+                      data.statusCode === 200,
+                    'bg-surface-danger text-fg-danger': data.statusCode >= 400,
+                    'bg-surface-secondary text-fg-secondary':
                       data.statusCode >= 300 && data.statusCode < 400,
-                    'bg-gray-900 text-gray-400': data.statusCode === 0,
+                    'bg-surface-raised text-fg-muted': data.statusCode === 0,
                   }"
                 >
                   {{ data.statusCode || "-" }}
@@ -119,7 +120,7 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
               class="w-32 text-center"
             >
               <template #body="{ data }">
-                <span class="font-mono text-surface-200">{{
+                <span class="font-mono text-fg-default">{{
                   data.contentLength || 0
                 }}</span>
               </template>
@@ -127,7 +128,7 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
 
             <Column field="attackType" header="Attack Type" class="flex-1">
               <template #body="{ data }">
-                <span class="font-medium text-surface-100">{{
+                <span class="font-medium text-fg-strong">{{
                   getAttackTypeLabel(data.attackType)
                 }}</span>
               </template>
@@ -135,7 +136,7 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
 
             <Column field="timing" header="Time (ms)" class="w-24 text-center">
               <template #body="{ data }">
-                <span class="font-mono text-surface-200">{{
+                <span class="font-mono text-fg-default">{{
                   data.timing || 0
                 }}</span>
               </template>
@@ -146,12 +147,12 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
                 <div class="flex items-center justify-center">
                   <span
                     v-if="data.rawResult.findings.length > 0"
-                    class="px-2 py-1 rounded text-xs font-medium"
+                    class="px-2 py-1 rounded text-caption font-medium"
                     :class="getFindingSeverityClass(data.rawResult.findings)"
                   >
                     {{ data.rawResult.findings.length }}
                   </span>
-                  <span v-else class="text-surface-500 text-xs">-</span>
+                  <span v-else class="text-fg-muted text-caption">-</span>
                 </div>
               </template>
             </Column>
@@ -160,13 +161,15 @@ const getFindingSeverityClass = (findings: Array<{ severity: string }>) => {
               <template #body="{ data }">
                 <div class="flex items-center justify-center">
                   <span
-                    class="px-2 py-1 rounded text-xs font-medium capitalize"
+                    class="px-2 py-1 rounded text-caption font-medium capitalize"
                     :class="{
-                      'bg-green-900 text-green-400':
+                      'bg-surface-success text-fg-success':
                         data.status === 'completed',
-                      'bg-red-900 text-red-400': data.status === 'failed',
-                      'bg-blue-900 text-blue-400': data.status === 'running',
-                      'bg-gray-900 text-gray-400': data.status === 'cancelled',
+                      'bg-surface-danger text-fg-danger':
+                        data.status === 'failed',
+                      'bg-surface-info text-fg-info': data.status === 'running',
+                      'bg-surface-raised text-fg-muted':
+                        data.status === 'cancelled',
                     }"
                   >
                     {{ data.status }}

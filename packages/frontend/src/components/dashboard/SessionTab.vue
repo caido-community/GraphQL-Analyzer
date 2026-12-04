@@ -6,7 +6,7 @@ import { nextTick, ref } from "vue";
 
 const isEditable = defineModel<boolean>("isEditable", { default: false });
 
-const props = defineProps<{
+const { isSelected, label, status } = defineProps<{
   isSelected: boolean;
   label: string;
   status?: string;
@@ -42,13 +42,13 @@ const contextMenuItems = [
 const getStatusColor = (status?: string) => {
   switch (status) {
     case "success":
-      return "bg-success-500";
+      return "bg-fill-success";
     case "error":
-      return "bg-red-500";
+      return "bg-fill-danger";
     case "warning":
-      return "bg-yellow-500";
+      return "bg-fill-secondary";
     default:
-      return "bg-surface-400";
+      return "bg-fill-neutral";
   }
 };
 
@@ -61,7 +61,7 @@ const onRightClick = (event: MouseEvent) => {
 };
 
 whenever(isEditable, async () => {
-  newValue.value = props.label;
+  newValue.value = label;
   await nextTick();
 
   const input = inputRef.value;
@@ -72,7 +72,7 @@ whenever(isEditable, async () => {
 });
 
 const onSubmit = useDebounceFn(() => {
-  if (newValue.value !== props.label) {
+  if (newValue.value !== label) {
     emit("rename", newValue.value);
   }
 
@@ -93,8 +93,8 @@ const onSelect = (event: MouseEvent) => {
   >
     <Button
       :class="[
-        isSelected ? '!border-secondary-400' : '!border-surface-700',
-        '!bg-surface-900 border-[1px] rounded-md !ring-0 flex-1',
+        isSelected ? '!border-line-selected' : '!border-line-subtle',
+        '!bg-surface-page border rounded !ring-0 flex-1',
       ]"
       severity="contrast"
       size="small"
@@ -115,7 +115,7 @@ const onSelect = (event: MouseEvent) => {
               v-model="newValue"
               autocomplete="off"
               name="label"
-              class="absolute top-0 left-0 w-full h-full px-1 text-sm focus:outline outline-1 outline-secondary-400 rounded-sm bg-surface-900 overflow-hidden text-ellipsis"
+              class="absolute top-0 left-0 w-full h-full px-1 text-caption focus:outline outline-1 outline-line-focus rounded bg-surface-page overflow-hidden text-ellipsis"
               @focusout.prevent="onSubmit"
               @keydown.enter.prevent="onSubmit"
             />

@@ -2,7 +2,7 @@
 import Button from "primevue/button";
 import Card from "primevue/card";
 
-defineProps<{
+const { navigateTo } = defineProps<{
   navigateTo?: (
     page: "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "History",
   ) => void;
@@ -20,8 +20,8 @@ defineProps<{
     <template #content>
       <div class="flex justify-between items-center p-4">
         <div>
-          <h3 class="text-lg font-semibold">GraphQL Voyager</h3>
-          <p class="text-sm text-surface-300">
+          <h3 class="text-heading font-bold">GraphQL Voyager</h3>
+          <p class="text-caption text-fg-subtle">
             Interactive exploration of GraphQL schema relationships and
             structure.
           </p>
@@ -29,7 +29,7 @@ defineProps<{
         <Button
           label="Back to Explorer"
           icon="fas fa-arrow-left"
-          severity="secondary"
+          severity="contrast"
           @click="navigateTo?.('Explorer')"
         />
       </div>

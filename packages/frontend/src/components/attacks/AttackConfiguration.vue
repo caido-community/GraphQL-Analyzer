@@ -4,7 +4,7 @@ import Card from "primevue/card";
 import InputNumber from "primevue/inputnumber";
 import InputText from "primevue/inputtext";
 
-const props = defineProps<{
+const { maxDepth, batchSize, customHeaders } = defineProps<{
   maxDepth: number;
   batchSize: number;
   customHeaders: Array<{ name: string; value: string }>;
@@ -23,7 +23,7 @@ const updateHeader = (
   field: "name" | "value",
   value: string,
 ) => {
-  const newHeaders = [...props.customHeaders];
+  const newHeaders = [...customHeaders];
   if (newHeaders[index] !== undefined) {
     newHeaders[index] = { ...newHeaders[index], [field]: value };
     emit("update:customHeaders", newHeaders);
@@ -42,13 +42,15 @@ const updateHeader = (
     <template #content>
       <div class="p-4 space-y-4">
         <div>
-          <h4 class="text-base font-semibold mb-4">Configuration</h4>
+          <h4 class="text-body font-bold mb-4">Configuration</h4>
         </div>
 
         <div class="space-y-4">
           <div class="flex gap-4">
             <div class="flex-1">
-              <label class="block text-sm font-medium mb-2">Max Depth</label>
+              <label class="block text-caption font-medium mb-2"
+                >Max Depth</label
+              >
               <InputNumber
                 :model-value="maxDepth"
                 :min="1"
@@ -56,13 +58,15 @@ const updateHeader = (
                 class="w-full"
                 @update:model-value="emit('update:maxDepth', $event ?? 10)"
               />
-              <p class="text-xs text-surface-400 mt-1">
+              <p class="text-caption text-fg-muted mt-1">
                 For depth-limit attacks
               </p>
             </div>
 
             <div class="flex-1">
-              <label class="block text-sm font-medium mb-2">Batch Size</label>
+              <label class="block text-caption font-medium mb-2"
+                >Batch Size</label
+              >
               <InputNumber
                 :model-value="batchSize"
                 :min="1"
@@ -70,7 +74,7 @@ const updateHeader = (
                 class="w-full"
                 @update:model-value="emit('update:batchSize', $event ?? 5)"
               />
-              <p class="text-xs text-surface-400 mt-1">
+              <p class="text-caption text-fg-muted mt-1">
                 For batch-query attacks
               </p>
             </div>
@@ -78,7 +82,9 @@ const updateHeader = (
 
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label class="block text-sm font-medium">Custom Headers</label>
+              <label class="block text-caption font-medium"
+                >Custom Headers</label
+              >
               <Button
                 v-if="customHeaders.length < 10"
                 icon="fas fa-plus"
@@ -90,7 +96,7 @@ const updateHeader = (
             </div>
             <div
               v-if="customHeaders.length === 0"
-              class="text-xs text-surface-500 italic"
+              class="text-caption text-fg-muted italic"
             >
               Click + to add custom headers
             </div>
@@ -103,7 +109,7 @@ const updateHeader = (
                 <InputText
                   :model-value="header.name"
                   placeholder="Header name"
-                  class="flex-1 text-sm"
+                  class="flex-1 text-caption"
                   @update:model-value="
                     updateHeader(index, 'name', $event ?? '')
                   "
@@ -111,7 +117,7 @@ const updateHeader = (
                 <InputText
                   :model-value="header.value"
                   placeholder="Header value"
-                  class="flex-1 text-sm"
+                  class="flex-1 text-caption"
                   @update:model-value="
                     updateHeader(index, 'value', $event ?? '')
                   "

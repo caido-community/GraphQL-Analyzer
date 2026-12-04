@@ -2,7 +2,7 @@
 import Button from "primevue/button";
 import Card from "primevue/card";
 
-defineProps<{
+const { onClearAll } = defineProps<{
   onClearAll?: () => void;
 }>();
 </script>
@@ -18,8 +18,8 @@ defineProps<{
     <template #content>
       <div class="flex justify-between items-center p-4">
         <div>
-          <h3 class="text-lg font-semibold">Schema Explorer</h3>
-          <p class="text-sm text-surface-300">
+          <h3 class="text-heading font-bold">Schema Explorer</h3>
+          <p class="text-caption text-fg-subtle">
             Browse and analyze GraphQL schema information and security insights.
           </p>
         </div>

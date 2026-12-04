@@ -1,7 +1,12 @@
 import { readFile } from "fs/promises";
 
 import type { SDK } from "caido:plugin";
-import type { Result, SchemaDiscoveryResult, SchemaImportResult } from "shared";
+import type {
+  IntrospectionSchema,
+  Result,
+  SchemaDiscoveryResult,
+  SchemaImportResult,
+} from "shared";
 
 import { GraphQLService } from "../services/graphql";
 import { encodeIntrospectionSchema } from "../services/graphql/schemaEncoding";
@@ -118,7 +123,10 @@ export async function importSchemaFromFile(
 }
 
 function encodeDiscoveryResult(
-  result: Awaited<ReturnType<GraphQLService["testEndpoint"]>>,
+  result: Result<{
+    supportsIntrospection: boolean;
+    introspection?: IntrospectionSchema;
+  }>,
 ): Result<SchemaDiscoveryResult> {
   if (result.kind === "Error") return result;
   if (!result.value.supportsIntrospection) {

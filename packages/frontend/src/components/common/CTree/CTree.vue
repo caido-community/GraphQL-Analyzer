@@ -11,7 +11,7 @@ type Props<T, U> = {
   search?: string;
 };
 
-const props = defineProps<Props<T, U>>();
+const { items, itemHeight, search } = defineProps<Props<T, U>>();
 
 const expandedKeys = defineModel<Set<U>>("expandedKeys", {
   required: false,
@@ -37,9 +37,9 @@ const {
   isExpanded,
   isSelected,
 } = useForm({
-  items: () => props.items,
-  itemHeight: () => props.itemHeight,
-  search: () => props.search ?? "",
+  items: () => items,
+  itemHeight: () => itemHeight,
+  search: () => search ?? "",
   expandedKeys,
   selectionKeys,
 });

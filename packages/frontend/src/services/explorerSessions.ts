@@ -43,7 +43,10 @@ export class ExplorerSessionStore {
   private loadPromise: Promise<void> | undefined;
   private loaded = false;
 
-  constructor(sdk: FrontendSDK, storage?: StorageService) {
+  constructor(
+    private readonly sdk: FrontendSDK,
+    storage?: StorageService,
+  ) {
     this.storage = storage ?? createStorageService(sdk);
   }
 
@@ -192,7 +195,7 @@ export class ExplorerSessionStore {
         migrated ||= hydrated.migrated;
       } catch (error) {
         this.preservedSessions.set(session.id, session);
-        console.error(
+        this.sdk.log.error(
           `Failed to load GraphQL session "${session.title}": ${error instanceof Error ? error.message : String(error)}`,
         );
       }

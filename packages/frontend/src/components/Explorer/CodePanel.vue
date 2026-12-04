@@ -13,7 +13,14 @@ import { replaceHttpBody } from "@/utils/graphql";
 const sdk = useSDK();
 const storage = createStorageService(sdk);
 
-const props = defineProps<{
+const {
+  selectedCode,
+  selectedQuery,
+  selectedVariables,
+  selectedType,
+  selectedLanguage,
+  selectedSession,
+} = defineProps<{
   selectedCode: string;
   selectedQuery?: string;
   selectedVariables?: Record<string, string>;
@@ -29,13 +36,13 @@ const emit = defineEmits<{
 }>();
 
 const isFileImport = computed(
-  () => props.selectedSession?.sourceType === "file-import",
+  () => selectedSession?.sourceType === "file-import",
 );
 
 const copyToClipboard = async () => {
-  if (props.selectedCode !== "") {
+  if (selectedCode !== "") {
     try {
-      await navigator.clipboard.writeText(props.selectedCode);
+      await navigator.clipboard.writeText(selectedCode);
       sdk.window.showToast("Code copied to clipboard!", { variant: "success" });
       emit("copy");
     } catch (error) {
@@ -45,18 +52,17 @@ const copyToClipboard = async () => {
 };
 
 const openInVoyager = async () => {
-  if (props.selectedSession !== undefined) {
-    await storage.set("voyager-auto-select-session", props.selectedSession.id);
+  if (selectedSession !== undefined) {
+    await storage.set("voyager-auto-select-session", selectedSession.id);
     emit("openInVoyager");
   }
 };
 
 const sendToAttacker = async () => {
-  if (props.selectedSession === undefined) return;
+  if (selectedSession === undefined) return;
 
   const requestId =
-    props.selectedSession?.requestId ??
-    props.selectedSession?.url?.replace("request:", "");
+    selectedSession?.requestId ?? selectedSession?.url?.replace("request:", "");
   if (requestId === undefined || requestId === null || requestId === "") {
     sdk.window.showToast("No request ID available", { variant: "error" });
     return;
@@ -85,20 +91,19 @@ const sendToAttacker = async () => {
 
 const replayRequestId = computed(
   () =>
-    props.selectedSession?.requestId ??
-    props.selectedSession?.url?.replace("request:", ""),
+    selectedSession?.requestId ?? selectedSession?.url?.replace("request:", ""),
 );
 
 const canSendToReplay = computed(
   () =>
-    props.selectedQuery !== undefined &&
+    selectedQuery !== undefined &&
     !isFileImport.value &&
     replayRequestId.value !== undefined &&
     replayRequestId.value !== "",
 );
 
 const sendToReplay = async () => {
-  const query = props.selectedQuery;
+  const query = selectedQuery;
   const requestId = replayRequestId.value;
   if (query === undefined || requestId === undefined || requestId === "") {
     return;
@@ -110,7 +115,7 @@ const sendToReplay = async () => {
     return;
   }
 
-  const variables = props.selectedVariables;
+  const variables = selectedVariables;
   const body =
     variables !== undefined
       ? JSON.stringify({ query, variables })
@@ -138,7 +143,7 @@ const sendToReplay = async () => {
   <div class="h-full overflow-hidden pl-2 flex flex-col">
     <div v-if="selectedCode" class="h-full flex flex-col">
       <div class="flex justify-between items-center mb-3 pt-2">
-        <div class="text-sm font-medium capitalize text-surface-200">
+        <div class="text-caption font-medium capitalize text-fg-default">
           {{ selectedType.replace("-", " ") }}
         </div>
         <div class="flex gap-2">
@@ -152,7 +157,7 @@ const sendToReplay = async () => {
             size="small"
             text
             severity="primary"
-            class="text-xs"
+            class="text-caption"
             :disabled="!canSendToReplay"
             @click="sendToReplay"
           />
@@ -166,7 +171,7 @@ const sendToReplay = async () => {
             size="small"
             text
             severity="danger"
-            class="text-xs"
+            class="text-caption"
             :disabled="isFileImport"
             @click="sendToAttacker"
           />
@@ -175,8 +180,8 @@ const sendToReplay = async () => {
             icon="fas fa-project-diagram"
             size="small"
             text
-            severity="secondary"
-            class="text-xs"
+            severity="contrast"
+            class="text-caption"
             @click="openInVoyager"
           />
           <Button
@@ -184,8 +189,8 @@ const sendToReplay = async () => {
             icon="fas fa-copy"
             size="small"
             text
-            severity="secondary"
-            class="text-xs"
+            severity="contrast"
+            class="text-caption"
             @click="copyToClipboard"
           />
         </div>
@@ -198,8 +203,8 @@ const sendToReplay = async () => {
         />
       </div>
     </div>
-    <div v-else class="text-center text-surface-500 py-8">
-      <i class="fas fa-mouse-pointer text-3xl mb-3"></i>
+    <div v-else class="text-center text-fg-muted py-8">
+      <i class="fas fa-mouse-pointer icon-message mb-3"></i>
       <div>Select an item from the tree to view details</div>
     </div>
   </div>

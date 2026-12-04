@@ -1,3 +1,4 @@
+import type { HostedFile } from "@caido/sdk-frontend";
 import type { DashboardActivity, Result, SchemaImportResult } from "shared";
 
 import { useSDK } from "@/plugins/sdk";
@@ -19,7 +20,7 @@ export function useSchemaImport(
   const storage = createStorageService(sdk);
 
   const importSchemaFile = async (file: File): Promise<boolean> => {
-    let hostedFile: Awaited<ReturnType<typeof sdk.files.create>> | undefined;
+    let hostedFile: HostedFile | undefined;
 
     try {
       hostedFile = await sdk.files.create(file);
@@ -87,7 +88,7 @@ export function useSchemaImport(
         try {
           await sdk.files.delete(hostedFile.id);
         } catch (error) {
-          console.error(
+          sdk.log.error(
             `Failed to delete temporary schema upload: ${error instanceof Error ? error.message : String(error)}`,
           );
         }

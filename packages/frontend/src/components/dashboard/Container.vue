@@ -11,7 +11,7 @@ import { useSchemaImport } from "./useSchemaImport";
 
 defineOptions({ name: "DashboardContainer" });
 
-const props = defineProps<{
+const { navigateTo } = defineProps<{
   navigateTo?: (
     page: "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "History",
   ) => void;
@@ -29,12 +29,9 @@ const {
   loadRecentSessions,
   selectSession,
   deleteAllData,
-} = useScanning(props.navigateTo);
+} = useScanning(navigateTo);
 
-const { importSchemaFile } = useSchemaImport(
-  props.navigateTo,
-  loadRecentSessions,
-);
+const { importSchemaFile } = useSchemaImport(navigateTo, loadRecentSessions);
 
 const showImportDialog = ref(false);
 
@@ -51,8 +48,8 @@ onActivated(() => {
   <div class="flex flex-col h-full gap-1 overflow-hidden">
     <Header @import-schema="showImportDialog = true" />
 
-    <div class="flex gap-2 flex-1 min-h-0">
-      <div class="flex-1 flex flex-col gap-2">
+    <div class="flex gap-1 flex-1 min-h-0">
+      <div class="flex-1 flex flex-col gap-1">
         <ScanForm
           v-model:scan-url="scanUrl"
           :is-scanning="isScanning"
