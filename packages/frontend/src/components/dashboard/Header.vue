@@ -20,8 +20,8 @@ defineEmits<{
     <template #content>
       <div class="flex justify-between items-center p-4">
         <div>
-          <h3 class="text-lg font-semibold">GraphQL Schema Scanner</h3>
-          <p class="text-sm text-surface-300">
+          <h3 class="text-heading font-bold">GraphQL Schema Scanner</h3>
+          <p class="text-caption text-fg-subtle">
             Discover and analyze GraphQL endpoints to identify schema
             information and security insights.
           </p>
@@ -29,7 +29,7 @@ defineEmits<{
         <Button
           label="Import Schema"
           icon="fas fa-file-import"
-          severity="secondary"
+          severity="contrast"
           outlined
           size="small"
           @click="$emit('import-schema')"

@@ -28,7 +28,7 @@ import ZoomControls from "./ZoomControls.vue";
 import { useSDK } from "@/plugins/sdk";
 import { createStorageService } from "@/services/storage";
 
-defineProps<{
+const { navigateTo } = defineProps<{
   navigateTo?: (
     page: "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "History",
   ) => void;
@@ -247,10 +247,10 @@ onUnmounted(() => {
             v-if="introspectionSessions.length === 0"
             class="h-full flex items-center justify-center"
           >
-            <div class="text-center text-surface-500">
-              <i class="fas fa-project-diagram text-4xl mb-4"></i>
-              <div class="text-lg mb-2">No Sessions Available</div>
-              <div class="text-sm">
+            <div class="text-center text-fg-muted">
+              <i class="fas fa-project-diagram icon-message mb-4"></i>
+              <div class="text-heading mb-2">No Sessions Available</div>
+              <div class="text-caption">
                 <span v-if="sessions.length === 0"
                   >No sessions found. Go to Dashboard to scan a GraphQL
                   endpoint.</span
@@ -268,10 +268,10 @@ onUnmounted(() => {
             "
             class="h-full flex items-center justify-center"
           >
-            <div class="text-center text-surface-500">
-              <i class="fas fa-project-diagram text-4xl mb-4"></i>
-              <div class="text-lg mb-2">Select a Session</div>
-              <div class="text-sm">
+            <div class="text-center text-fg-muted">
+              <i class="fas fa-project-diagram icon-message mb-4"></i>
+              <div class="text-heading mb-2">Select a Session</div>
+              <div class="text-caption">
                 Choose a session above to view its interactive GraphQL schema
                 graph.
               </div>
@@ -289,11 +289,12 @@ onUnmounted(() => {
               @item-click="onNavItemClick"
             />
 
-            <div class="flex-1 relative">
+            <div
+              class="flex-1 relative [&_svg]:cursor-grab [&_svg]:font-sans [&_svg:active]:cursor-grabbing [&_.node]:transition-all [&_.node]:duration-200 [&_.link]:transition-opacity [&_.link]:duration-200"
+            >
               <div
                 ref="voyagerContainer"
-                class="h-full w-full"
-                style="background: hsl(var(--c-surface-800))"
+                class="h-full w-full bg-surface-page"
               />
 
               <ZoomControls
@@ -320,23 +321,3 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-:deep(svg) {
-  cursor: grab;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-:deep(svg:active) {
-  cursor: grabbing;
-}
-
-:deep(.node) {
-  transition: all 0.2s ease;
-}
-
-:deep(.link) {
-  transition: opacity 0.2s ease;
-}
-</style>

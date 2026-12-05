@@ -44,6 +44,7 @@ const explorerSessionStore = createExplorerSessionStore(sdk);
 const PENDING_ATTACK_SESSION_KEY = "graphql-analyzer-navigate-to-attack";
 const PENDING_ATTACK_REQUEST_KEY = "graphql-analyzer-context-attack-request-id";
 
+// eslint-disable-next-line vue/define-props-destructuring -- App passes navigateTo to every page, and this page does not navigate
 defineProps<{
   navigateTo?: (
     page: "Dashboard" | "Explorer" | "Voyager" | "Attacks" | "History",
@@ -97,9 +98,6 @@ let hasCompletedInitialMount = false;
 
 const requestEditor = ref<CodeEditorInstance>(undefined);
 const responseEditor = ref<CodeEditorInstance>(undefined);
-
-const payloadExpanded = ref(false);
-const responseExpanded = ref(false);
 
 const activeResultTab = ref(0);
 
@@ -280,32 +278,32 @@ const getStatusIcon = (status: string) => {
 const getStatusColor = (status: string) => {
   switch (status) {
     case "completed":
-      return "text-green-400";
+      return "text-fg-success";
     case "failed":
-      return "text-red-400";
+      return "text-fg-danger";
     case "running":
-      return "text-blue-400";
+      return "text-fg-info";
     case "cancelled":
-      return "text-gray-400";
+      return "text-fg-muted";
     default:
-      return "text-gray-400";
+      return "text-fg-muted";
   }
 };
 
 const getSeverityColor = (severity: string) => {
   switch (severity) {
     case "critical":
-      return "text-red-600";
+      return "text-fg-danger";
     case "high":
-      return "text-red-400";
+      return "text-fg-danger";
     case "medium":
-      return "text-yellow-400";
+      return "text-fg-secondary";
     case "low":
-      return "text-blue-400";
+      return "text-fg-info";
     case "info":
-      return "text-gray-400";
+      return "text-fg-muted";
     default:
-      return "text-gray-400";
+      return "text-fg-muted";
   }
 };
 
@@ -540,9 +538,7 @@ const selectAttackSession = async (sessionId: string) => {
     if (session.config.targetType === "request") {
       useSelectedRequest.value = true;
       useCustomUrl.value = false;
-      selectedRequest.value =
-        (session.config.selectedRequestData as SelectedRequest | undefined) ??
-        undefined;
+      selectedRequest.value = session.config.selectedRequestData ?? undefined;
       selectedSessionId.value = undefined;
     } else if (session.config.targetType === "custom") {
       useSelectedRequest.value = false;
@@ -588,7 +584,7 @@ const updateAttackSession = (
   if (index !== -1 && attackSessions.value[index] !== undefined) {
     const session = attackSessions.value[index];
     if (session !== undefined) {
-      attackSessions.value[index] = { ...session, ...updates } as AttackSession;
+      attackSessions.value[index] = { ...session, ...updates };
       saveAttackSessions();
     }
   }
@@ -1126,9 +1122,6 @@ const cancelAttack = async () => {
 const selectResult = (result: AttackResult) => {
   selectedResult.value = result;
 
-  payloadExpanded.value = false;
-  responseExpanded.value = false;
-
   activeResultTab.value = 0;
 
   nextTick(() => {
@@ -1169,10 +1162,10 @@ const mountSDKEditors = async () => {
   if (selectedResult.value === undefined) {
     if (requestContainer)
       requestContainer.innerHTML =
-        '<div class="h-full flex items-center justify-center text-surface-500">No request selected</div>';
+        '<div class="h-full flex items-center justify-center text-fg-muted">No request selected</div>';
     if (responseContainer)
       responseContainer.innerHTML =
-        '<div class="h-full flex items-center justify-center text-surface-500">No response data</div>';
+        '<div class="h-full flex items-center justify-center text-fg-muted">No response data</div>';
     return;
   }
 
@@ -1220,15 +1213,19 @@ const mountSDKEditors = async () => {
 
         requestContainer.appendChild(editorElement);
         requestEditorView = editor.getEditorView();
-        requestEditor.value = editor as CodeEditorInstance;
+        requestEditor.value = editor;
 
         updateEditorContent(requestEditorView, selectedResult.value.rawRequest);
       } else {
         requestContainer.innerHTML =
-          '<div class="h-full flex items-center justify-center text-surface-400">No request data</div>';
+          '<div class="h-full flex items-center justify-center text-fg-muted">No request data</div>';
       }
     } catch (error) {
-      requestContainer.innerHTML = `<div class="h-full flex items-center justify-center text-red-400">Error: ${error instanceof Error ? error.message : String(error)}</div>`;
+      const errorMessage = document.createElement("div");
+      errorMessage.className =
+        "h-full flex items-center justify-center text-fg-danger";
+      errorMessage.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`;
+      requestContainer.replaceChildren(errorMessage);
     }
   }
 
@@ -1246,7 +1243,7 @@ const mountSDKEditors = async () => {
 
         responseContainer.appendChild(editorElement);
         responseEditorView = editor.getEditorView();
-        responseEditor.value = editor as CodeEditorInstance;
+        responseEditor.value = editor;
 
         updateEditorContent(
           responseEditorView,
@@ -1254,10 +1251,14 @@ const mountSDKEditors = async () => {
         );
       } else {
         responseContainer.innerHTML =
-          '<div class="h-full flex items-center justify-center text-surface-400">No response data</div>';
+          '<div class="h-full flex items-center justify-center text-fg-muted">No response data</div>';
       }
     } catch (error) {
-      responseContainer.innerHTML = `<div class="h-full flex items-center justify-center text-red-400">Error: ${error instanceof Error ? error.message : String(error)}</div>`;
+      const errorMessage = document.createElement("div");
+      errorMessage.className =
+        "h-full flex items-center justify-center text-fg-danger";
+      errorMessage.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`;
+      responseContainer.replaceChildren(errorMessage);
     }
   }
 };
@@ -1269,7 +1270,7 @@ watch(
       mountSDKEditors();
     }
   },
-  { immediate: true },
+  { immediate: true, flush: "post" },
 );
 
 const clearResults = () => {
@@ -1412,7 +1413,7 @@ const handleContextAttack = async (event: CustomEvent) => {
         try {
           await storageService.remove(PENDING_ATTACK_REQUEST_KEY);
         } catch (error) {
-          console.error(
+          sdk.log.error(
             `Failed to clear pending attack request: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
@@ -1565,7 +1566,7 @@ const consumePendingAttackNavigation = async () => {
     try {
       await storageService.remove(PENDING_ATTACK_SESSION_KEY);
     } catch (error) {
-      console.error(
+      sdk.log.error(
         `Failed to clear pending attack session: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
@@ -1618,6 +1619,10 @@ onMounted(async () => {
 onActivated(async () => {
   if (!hasCompletedInitialMount) return;
   await refreshAttackPage();
+  await nextTick();
+  if (selectedResult.value !== undefined) {
+    await mountSDKEditors();
+  }
 });
 
 onUnmounted(() => {
@@ -1677,10 +1682,10 @@ export default {
           <Button
             v-tooltip="'Create new attack session'"
             icon="fas fa-plus"
-            severity="secondary"
+            severity="contrast"
             outlined
             size="small"
-            class="min-w-12 h-8"
+            class="min-w-12"
             @click="createNewAttackSession"
           />
         </div>
@@ -1692,16 +1697,16 @@ export default {
       <Splitter class="h-full">
         <!-- Configuration Panel (Left 40%) -->
         <SplitterPanel :size="40" :min-size="30" class="overflow-hidden">
-          <div class="h-full overflow-auto pr-2 space-y-3">
+          <div class="h-full overflow-auto pr-1 space-y-1">
             <!-- Attack Session Required State -->
             <div
               v-if="!selectedAttackSessionId && attackSessions.length === 0"
-              class="h-full flex items-center justify-center"
+              class="h-full flex items-center justify-center rounded bg-surface-raised"
             >
-              <div class="text-center text-surface-500">
-                <i class="fas fa-plus-circle text-4xl mb-4"></i>
-                <div class="text-lg mb-2">No Attack Sessions</div>
-                <div class="text-sm mb-4">
+              <div class="text-center text-fg-muted">
+                <i class="fas fa-plus-circle icon-message mb-4"></i>
+                <div class="text-heading mb-2">No Attack Sessions</div>
+                <div class="text-caption mb-4">
                   Create a new attack session to get started
                 </div>
                 <Button
@@ -1715,12 +1720,12 @@ export default {
 
             <div
               v-else-if="!selectedAttackSessionId"
-              class="h-full flex items-center justify-center"
+              class="h-full flex items-center justify-center rounded bg-surface-raised"
             >
-              <div class="text-center text-surface-500">
-                <i class="fas fa-mouse-pointer text-4xl mb-4"></i>
-                <div class="text-lg mb-2">Select Attack Session</div>
-                <div class="text-sm">
+              <div class="text-center text-fg-muted">
+                <i class="fas fa-mouse-pointer icon-message mb-4"></i>
+                <div class="text-heading mb-2">Select Attack Session</div>
+                <div class="text-caption">
                   Please select an attack session from the tabs above to
                   configure attacks
                 </div>
@@ -1756,7 +1761,7 @@ export default {
                 <template #content>
                   <div class="p-4">
                     <div class="flex items-center justify-between mb-3">
-                      <h4 class="text-base font-semibold">Attack Vectors</h4>
+                      <h4 class="text-body font-bold">Attack Vectors</h4>
                       <Button
                         v-tooltip="
                           selectedAttacks.length === availableAttacks.length
@@ -1784,7 +1789,7 @@ export default {
                       <div
                         v-for="(attack, index) in availableAttacks"
                         :key="attack.value"
-                        class="flex items-start gap-3 p-3 border border-surface-600 rounded hover:border-surface-500 transition-colors"
+                        class="flex items-start gap-3 p-3 border border-line-default rounded hover:border-line-strong transition-colors"
                         :class="
                           index === availableAttacks.length - 1 &&
                           availableAttacks.length % 2 === 1
@@ -1801,17 +1806,17 @@ export default {
                         <div class="flex-1">
                           <label
                             :for="`attack-${attack.value}`"
-                            class="text-sm font-medium cursor-pointer"
+                            class="text-caption font-medium cursor-pointer"
                           >
                             {{ attack.label }}
                           </label>
-                          <p class="text-xs text-surface-400 mt-1">
+                          <p class="text-caption text-fg-muted mt-1">
                             {{ attack.description }}
                           </p>
                           <div class="flex items-center gap-2 mt-2">
                             <div class="flex items-center gap-1">
                               <i
-                                class="fas fa-exclamation-triangle text-xs"
+                                class="fas fa-exclamation-triangle text-caption"
                                 :class="
                                   getSeverityColor(
                                     attack.severity.toLowerCase(),
@@ -1819,7 +1824,7 @@ export default {
                                 "
                               ></i>
                               <span
-                                class="text-xs font-medium"
+                                class="text-caption font-medium"
                                 :class="
                                   getSeverityColor(
                                     attack.severity.toLowerCase(),
@@ -1882,14 +1887,14 @@ export default {
                         <Button
                           label="Cancel"
                           icon="fas fa-times"
-                          severity="secondary"
+                          severity="contrast"
                           outlined
                           @click="cancelAttack"
                         />
                       </div>
 
                       <div>
-                        <div class="text-sm text-surface-300 mb-2">
+                        <div class="text-caption text-fg-subtle mb-2">
                           Running security tests...
                           {{ Math.round(attackProgress) }}%
                         </div>
@@ -1901,7 +1906,7 @@ export default {
                       v-if="attackResults.length > 0"
                       class="mt-3 flex justify-between items-center"
                     >
-                      <div class="text-sm text-surface-300">
+                      <div class="text-caption text-fg-subtle">
                         {{ attackResults.length }} attacks completed
                       </div>
                       <Button
@@ -1909,7 +1914,7 @@ export default {
                         icon="fas fa-trash"
                         size="small"
                         text
-                        severity="secondary"
+                        severity="contrast"
                         @click="clearResults"
                       />
                     </div>
@@ -1958,9 +1963,9 @@ export default {
                   >
                     <template #content>
                       <div class="h-full flex flex-col">
-                        <div class="p-3 border-b border-surface-600">
+                        <div class="p-3 border-b border-line-default">
                           <div class="flex items-center justify-between">
-                            <h4 class="text-base font-semibold">
+                            <h4 class="text-body font-bold">
                               {{
                                 getAttackTypeLabel(selectedResult.attackType)
                               }}
@@ -1973,23 +1978,20 @@ export default {
                                   getStatusColor(selectedResult.status),
                                 ]"
                               ></span>
-                              <span class="text-sm capitalize">{{
+                              <span class="text-caption capitalize">{{
                                 selectedResult.status
                               }}</span>
                             </div>
                           </div>
                         </div>
 
-                        <div
-                          class="flex-1 min-h-0"
-                          style="height: 100%; max-height: 100%"
-                        >
+                        <div class="flex-1 min-h-0">
                           <TabView
                             :active-index="activeResultTab"
-                            class="h-full"
+                            class="h-full flex flex-col"
                             :pt="{
                               panelContainer: {
-                                class: 'h-full overflow-hidden',
+                                class: 'flex-1 min-h-0 overflow-hidden',
                               },
                               panels: { class: 'h-full' },
                             }"
@@ -2003,11 +2005,11 @@ export default {
                               <div class="h-full flex">
                                 <!-- Request Section (50% left) -->
                                 <div
-                                  class="w-1/2 border-r border-surface-600 flex flex-col"
+                                  class="w-1/2 border-r border-line-default flex flex-col"
                                 >
                                   <div
                                     id="request-editor-container"
-                                    style="height: 100%; flex: 1"
+                                    class="h-full flex-1"
                                   ></div>
                                 </div>
 
@@ -2015,7 +2017,7 @@ export default {
                                 <div class="w-1/2 flex flex-col">
                                   <div
                                     id="response-editor-container"
-                                    style="height: 100%; flex: 1"
+                                    class="h-full flex-1"
                                   ></div>
                                 </div>
                               </div>
@@ -2028,31 +2030,28 @@ export default {
                             >
                               <div class="h-full flex flex-col">
                                 <!-- Side-by-side Layout (Default) -->
-                                <div
-                                  v-if="!payloadExpanded && !responseExpanded"
-                                  class="h-full flex"
-                                >
+                                <div class="h-full flex">
                                   <!-- Attack Payload (50% width, 70% of container height) -->
                                   <div
-                                    class="w-1/2 border-r border-surface-600 flex flex-col"
+                                    class="w-1/2 border-r border-line-default flex flex-col"
                                   >
                                     <div
-                                      class="flex-shrink-0 flex items-center justify-between p-3 bg-surface-800 border-b border-surface-600"
+                                      class="flex-shrink-0 flex items-center justify-between px-3 py-1.5 bg-surface-raised border-b border-line-default"
                                     >
-                                      <div>
+                                      <div class="flex items-baseline gap-2">
                                         <div
-                                          class="text-sm font-medium text-surface-200"
+                                          class="text-caption font-medium text-fg-default"
                                         >
                                           Attack Payload
                                         </div>
-                                        <div class="text-xs text-surface-400">
+                                        <div class="text-caption text-fg-muted">
                                           {{ selectedResult.attackType }} attack
                                           payload
                                         </div>
                                       </div>
                                       <div class="flex items-center gap-2">
                                         <button
-                                          class="text-surface-400 hover:text-surface-200 p-1 rounded"
+                                          class="text-fg-muted hover:text-fg-default p-1 rounded"
                                           title="Copy payload"
                                           @click="
                                             copyToClipboard(
@@ -2061,15 +2060,6 @@ export default {
                                           "
                                         >
                                           <i class="fas fa-copy"></i>
-                                        </button>
-                                        <button
-                                          class="text-surface-400 hover:text-surface-200 p-1 rounded"
-                                          title="Expand to full width"
-                                          @click="payloadExpanded = true"
-                                        >
-                                          <i
-                                            class="fas fa-expand-arrows-alt"
-                                          ></i>
                                         </button>
                                       </div>
                                     </div>
@@ -2086,15 +2076,15 @@ export default {
                                   <!-- Attack Response (50% width, 70% of container height) -->
                                   <div class="w-1/2 flex flex-col">
                                     <div
-                                      class="flex-shrink-0 flex items-center justify-between p-3 bg-surface-800 border-b border-surface-600"
+                                      class="flex-shrink-0 flex items-center justify-between px-3 py-1.5 bg-surface-raised border-b border-line-default"
                                     >
-                                      <div>
+                                      <div class="flex items-baseline gap-2">
                                         <div
-                                          class="text-sm font-medium text-surface-200"
+                                          class="text-caption font-medium text-fg-default"
                                         >
                                           Attack Response
                                         </div>
-                                        <div class="text-xs text-surface-400">
+                                        <div class="text-caption text-fg-muted">
                                           {{
                                             selectedResult.response
                                               ? `${selectedResult.response.body.length} bytes`
@@ -2105,7 +2095,7 @@ export default {
                                       <div class="flex items-center gap-2">
                                         <button
                                           v-if="selectedResult.response"
-                                          class="text-surface-400 hover:text-surface-200 p-1 rounded"
+                                          class="text-fg-muted hover:text-fg-default p-1 rounded"
                                           title="Copy response"
                                           @click="
                                             copyToClipboard(
@@ -2114,15 +2104,6 @@ export default {
                                           "
                                         >
                                           <i class="fas fa-copy"></i>
-                                        </button>
-                                        <button
-                                          class="text-surface-400 hover:text-surface-200 p-1 rounded"
-                                          title="Expand to full width"
-                                          @click="responseExpanded = true"
-                                        >
-                                          <i
-                                            class="fas fa-expand-arrows-alt"
-                                          ></i>
                                         </button>
                                       </div>
                                     </div>
@@ -2136,136 +2117,13 @@ export default {
                                       />
                                       <div
                                         v-else
-                                        class="h-full flex items-center justify-center text-surface-500"
+                                        class="h-full flex items-center justify-center text-fg-muted"
                                       >
                                         <div class="text-center">
                                           <i
-                                            class="fas fa-times-circle text-3xl mb-3"
+                                            class="fas fa-times-circle icon-message mb-3"
                                           ></i>
                                           <div>No response data available</div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-
-                                <!-- Expanded Layouts (stacked vertically with container scrolling and 45% height each) -->
-                                <div v-else class="h-full overflow-auto">
-                                  <div
-                                    class="p-3 space-y-3 h-full flex flex-col gap-3"
-                                  >
-                                    <!-- Attack Payload (45% of container height when stacked) -->
-                                    <div
-                                      class="border border-surface-600 rounded flex-1"
-                                    >
-                                      <div
-                                        class="flex items-center justify-between p-3 bg-surface-800 border-b border-surface-600"
-                                      >
-                                        <div>
-                                          <div
-                                            class="text-sm font-medium text-surface-200"
-                                          >
-                                            Attack Payload
-                                          </div>
-                                          <div class="text-xs text-surface-400">
-                                            {{ selectedResult.attackType }}
-                                            attack payload
-                                          </div>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                          <button
-                                            class="text-surface-400 hover:text-surface-200 p-1 rounded"
-                                            title="Copy payload"
-                                            @click="
-                                              copyToClipboard(
-                                                selectedResult.payload,
-                                              )
-                                            "
-                                          >
-                                            <i class="fas fa-copy"></i>
-                                          </button>
-                                          <button
-                                            class="text-surface-400 hover:text-surface-200 p-1 rounded"
-                                            title="Back to side-by-side"
-                                            @click="
-                                              payloadExpanded = false;
-                                              responseExpanded = false;
-                                            "
-                                          >
-                                            <i
-                                              class="fas fa-compress-arrows-alt"
-                                            ></i>
-                                          </button>
-                                        </div>
-                                      </div>
-                                      <div class="h-full overflow-auto min-h-0">
-                                        <CodeEditor
-                                          :content="selectedResult.payload"
-                                          language="json"
-                                          :read-only="true"
-                                          :font-size="12"
-                                        />
-                                      </div>
-                                    </div>
-
-                                    <!-- Attack Response (45% of container height when stacked) -->
-                                    <div
-                                      class="border border-surface-600 rounded flex-1"
-                                    >
-                                      <div
-                                        class="flex items-center justify-between p-3 bg-surface-800 border-b border-surface-600"
-                                      >
-                                        <div>
-                                          <div
-                                            class="text-sm font-medium text-surface-200"
-                                          >
-                                            Attack Response
-                                          </div>
-                                          <div class="text-xs text-surface-400">
-                                            {{
-                                              selectedResult.response
-                                                ? `${selectedResult.response.body.length} bytes`
-                                                : "No response"
-                                            }}
-                                          </div>
-                                        </div>
-                                        <div class="flex items-center gap-2">
-                                          <button
-                                            v-if="selectedResult.response"
-                                            class="text-surface-400 hover:text-surface-200 p-1 rounded"
-                                            title="Copy response"
-                                            @click="
-                                              copyToClipboard(
-                                                selectedResult.response.body,
-                                              )
-                                            "
-                                          >
-                                            <i class="fas fa-copy"></i>
-                                          </button>
-                                        </div>
-                                      </div>
-                                      <div class="h-full overflow-auto min-h-0">
-                                        <CodeEditor
-                                          v-if="selectedResult.response"
-                                          :content="
-                                            selectedResult.response.body
-                                          "
-                                          language="json"
-                                          :read-only="true"
-                                          :font-size="12"
-                                        />
-                                        <div
-                                          v-else
-                                          class="h-full flex items-center justify-center text-surface-500"
-                                        >
-                                          <div class="text-center">
-                                            <i
-                                              class="fas fa-times-circle text-3xl mb-3"
-                                            ></i>
-                                            <div>
-                                              No response data available
-                                            </div>
-                                          </div>
                                         </div>
                                       </div>
                                     </div>
@@ -2287,14 +2145,14 @@ export default {
                                     :key="finding.title"
                                     class="border rounded p-4"
                                     :class="{
-                                      'border-red-500 bg-red-950 bg-opacity-20':
+                                      'border-line-danger bg-surface-danger':
                                         finding.severity === 'critical' ||
                                         finding.severity === 'high',
-                                      'border-yellow-500 bg-yellow-950 bg-opacity-20':
+                                      'border-line-secondary bg-surface-secondary':
                                         finding.severity === 'medium',
-                                      'border-blue-500 bg-blue-950 bg-opacity-20':
+                                      'border-line-info bg-surface-info':
                                         finding.severity === 'low',
-                                      'border-gray-500 bg-gray-950 bg-opacity-20':
+                                      'border-line-strong bg-surface-raised':
                                         finding.severity === 'info',
                                     }"
                                   >
@@ -2302,23 +2160,23 @@ export default {
                                       class="flex items-start justify-between mb-3"
                                     >
                                       <h5
-                                        class="font-semibold text-surface-100 flex-1"
+                                        class="font-bold text-fg-strong flex-1"
                                       >
                                         {{ finding.title }}
                                       </h5>
                                       <div class="flex items-center gap-2 ml-4">
                                         <span
-                                          class="px-2 py-1 rounded text-xs font-medium uppercase"
+                                          class="px-2 py-1 rounded text-caption font-medium uppercase"
                                           :class="{
-                                            'bg-red-600 text-red-100':
+                                            'bg-fill-danger-strong text-fg-on-danger':
                                               finding.severity === 'critical',
-                                            'bg-red-500 text-red-100':
+                                            'bg-fill-danger text-fg-on-danger':
                                               finding.severity === 'high',
-                                            'bg-yellow-500 text-yellow-100':
+                                            'bg-fill-secondary text-fg-on-secondary':
                                               finding.severity === 'medium',
-                                            'bg-blue-500 text-blue-100':
+                                            'bg-fill-info text-fg-on-info':
                                               finding.severity === 'low',
-                                            'bg-gray-500 text-gray-100':
+                                            'bg-fill-neutral text-fg-on-neutral':
                                               finding.severity === 'info',
                                           }"
                                         >
@@ -2345,20 +2203,18 @@ export default {
                                       </div>
                                     </div>
 
-                                    <p
-                                      class="text-sm text-surface-300 mb-3 leading-relaxed"
-                                    >
+                                    <p class="text-caption text-fg-subtle mb-3">
                                       {{ finding.description }}
                                     </p>
 
                                     <div v-if="finding.evidence" class="mb-3">
                                       <div
-                                        class="text-xs font-medium text-surface-400 mb-2"
+                                        class="text-caption font-medium text-fg-muted mb-2"
                                       >
                                         Evidence:
                                       </div>
                                       <div
-                                        class="text-xs font-mono text-surface-200 bg-surface-800 p-3 rounded border overflow-auto max-h-32"
+                                        class="text-caption font-mono text-fg-default bg-surface-raised p-3 rounded border overflow-auto max-h-32"
                                       >
                                         {{ finding.evidence }}
                                       </div>
@@ -2366,16 +2222,16 @@ export default {
 
                                     <div
                                       v-if="finding.recommendation"
-                                      class="bg-blue-950 bg-opacity-30 border border-blue-700 rounded p-3"
+                                      class="bg-surface-info border border-line-info rounded p-3"
                                     >
                                       <div
-                                        class="text-xs font-medium text-blue-300 mb-2"
+                                        class="text-caption font-medium text-fg-info mb-2"
                                       >
                                         <i class="fas fa-lightbulb"></i>
                                         Recommendation:
                                       </div>
                                       <div
-                                        class="text-sm text-blue-200 leading-relaxed"
+                                        class="text-caption text-fg-info-strong"
                                       >
                                         {{ finding.recommendation }}
                                       </div>
@@ -2394,11 +2250,14 @@ export default {
             </div>
 
             <!-- Empty State -->
-            <div v-else class="flex-1 flex items-center justify-center">
-              <div class="text-center text-surface-500">
-                <i class="fas fa-shield-alt text-4xl mb-4"></i>
-                <div class="text-lg mb-2">No attack results</div>
-                <div class="text-sm">
+            <div
+              v-else
+              class="flex-1 flex items-center justify-center rounded bg-surface-raised"
+            >
+              <div class="text-center text-fg-muted">
+                <i class="fas fa-shield-alt icon-message mb-4"></i>
+                <div class="text-heading mb-2">No attack results</div>
+                <div class="text-caption">
                   Configure and execute attacks to see results here
                 </div>
               </div>

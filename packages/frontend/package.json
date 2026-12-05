@@ -6,19 +6,20 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "@caido/primevue": "0.1.2",
+    "@caido/primevue": "0.5.1",
+    "@caido/tokens": "0.1.0",
     "@codemirror/lang-javascript": "6.2.1",
     "@codemirror/lang-json": "6.0.1",
     "@codemirror/language": "6.11.3",
     "@codemirror/state": "6.4.1",
-    "@codemirror/theme-one-dark": "6.1.2",
     "@codemirror/view": "6.28.1",
+    "@lezer/highlight": "1.2.1",
     "@tanstack/vue-virtual": "3.13.18",
     "@vueuse/core": "10.5.0",
     "codemirror": "6.0.1",
     "primevue": "4.1.0",
     "ts-http-forge": "0.1.7",
-    "vue": "3.4.37",
+    "vue": "3.5.25",
     "zod": "4.3.6"
   },
   "devDependencies": {

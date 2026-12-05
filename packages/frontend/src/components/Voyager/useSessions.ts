@@ -40,11 +40,7 @@ export function useVoyagerSessions() {
     const autoSelectedId = storage.get<string>(AUTO_SELECT_KEY);
     const persistedId = storage.get<string>(SELECTED_KEY);
     const fallbackId = sessionStore.selectedSessionId.value;
-    selectedSessionId.value = [
-      autoSelectedId,
-      persistedId,
-      fallbackId,
-    ].find(
+    selectedSessionId.value = [autoSelectedId, persistedId, fallbackId].find(
       (id) =>
         id !== undefined &&
         introspectionSessions.value.some((session) => session.id === id),
